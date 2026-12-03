@@ -1,82 +1,77 @@
-
-import React from "react";
-import QuantityCalculator from "@/components/QuantityCalculator";
 import { Card, CardContent } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import type { HouseholdProfile } from "@/contexts/SupplyContext";
 
 interface WaterStorageSidebarProps {
-  peopleCount: number;
-  days: number;
-  onPeopleChange: (newCount: number) => void;
-  onDaysChange: (newDays: number) => void;
+  profile: HouseholdProfile;
+  onChange: (updates: Partial<HouseholdProfile>) => void;
 }
 
-const WaterStorageSidebar = ({ 
-  peopleCount, 
-  days, 
-  onPeopleChange,
-  onDaysChange
-}: WaterStorageSidebarProps) => {
-  const GALLONS_PER_DAY = 1;
-  
-  const calculateWaterNeeds = () => {
-    return peopleCount * days * GALLONS_PER_DAY;
-  };
+const WaterStorageSidebar = ({ profile, onChange }: WaterStorageSidebarProps) => {
+  const people = Math.max(1, profile.adults + profile.children + profile.infants);
+  const pets = profile.dogs + profile.cats;
+  const humanGallons = people * profile.homeWaterDays;
+  const petGallons = pets * profile.petWaterGallonsPerDay * profile.homeWaterDays;
+  const reserveGallons = (humanGallons + petGallons) * (profile.extraWaterPercent / 100);
+  const total = Math.ceil(humanGallons + petGallons + reserveGallons);
 
   return (
-    <div className="lg:col-span-1">
-      <div className="space-y-6 sticky top-24">
+    <aside className="min-w-0 lg:col-span-1">
+      <div className="space-y-6 lg:sticky lg:top-24">
         <Card>
-          <CardContent className="p-6">
-            <div className="mb-6">
-              <QuantityCalculator 
-                value={peopleCount}
-                onChange={onPeopleChange}
-              />
+          <CardContent className="space-y-5 p-5">
+            <div>
+              <h2 className="font-semibold text-slate-950">Your water target</h2>
+              <p className="mt-1 text-sm text-slate-600">
+                {people} {people === 1 ? "person" : "people"}
+                {pets > 0 ? ` and ${pets} ${pets === 1 ? "pet" : "pets"}` : ""}
+              </p>
             </div>
-            
-            <div className="space-y-4">
-              <div>
-                <label htmlFor="days" className="block text-sm font-medium text-gray-700 mb-1">
-                  Days of Supply
-                </label>
-                <select 
-                  id="days"
-                  className="block w-full rounded-md border-gray-300 shadow-sm p-2"
-                  value={days}
-                  onChange={(e) => onDaysChange(parseInt(e.target.value))}
-                >
-                  <option value="3">3 days (72 hours)</option>
-                  <option value="7">7 days (1 week)</option>
-                  <option value="14">14 days (2 weeks)</option>
-                  <option value="30">30 days (1 month)</option>
-                  <option value="90">90 days (3 months)</option>
-                  <option value="180">180 days (6 months)</option>
-                  <option value="365">365 days (1 year)</option>
-                </select>
-              </div>
-              
-              <div className="pt-4 border-t border-gray-200">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-gray-500">Total Water Needed:</span>
-                  <span className="text-2xl font-bold text-blue-600">{calculateWaterNeeds()} gallons</span>
-                </div>
-                <p className="mt-1 text-xs text-gray-500">Based on 1 gallon per person per day</p>
-              </div>
+            <div className="space-y-2">
+              <Label htmlFor="water-days">Days of supply</Label>
+              <Select value={String(profile.homeWaterDays)} onValueChange={value => onChange({ homeWaterDays: Number(value) })}>
+                <SelectTrigger id="water-days" className="h-11"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="3">3 days</SelectItem>
+                  <SelectItem value="7">7 days</SelectItem>
+                  <SelectItem value="14">14 days</SelectItem>
+                  <SelectItem value="30">30 days</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="water-buffer">Extra reserve</Label>
+              <Select value={String(profile.extraWaterPercent)} onValueChange={value => onChange({ extraWaterPercent: Number(value) })}>
+                <SelectTrigger id="water-buffer" className="h-11"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="0">No added reserve</SelectItem>
+                  <SelectItem value="25">25% extra</SelectItem>
+                  <SelectItem value="50">50% extra</SelectItem>
+                  <SelectItem value="100">100% extra</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="border-t pt-4">
+              <p className="text-sm text-slate-600">Human baseline: {humanGallons} gal</p>
+              {pets > 0 && <p className="text-sm text-slate-600">Pet allocation: {petGallons.toFixed(1)} gal</p>}
+              {reserveGallons > 0 && <p className="text-sm text-slate-600">Extra reserve: {reserveGallons.toFixed(1)} gal</p>}
+              <p className="mt-2 text-3xl font-bold text-sky-700">{total} gallons</p>
+              <p className="mt-1 text-xs text-slate-500">Rounded up. Human baseline is one gallon per person per day for drinking and sanitation.</p>
             </div>
           </CardContent>
         </Card>
-
-        <div className="bg-sky-50 rounded-lg p-4 border border-sky-100">
-          <h3 className="text-sm font-medium text-sky-800 mb-2">Water Storage Tips</h3>
-          <ul className="text-sm text-sky-700 space-y-2 list-disc pl-5">
-            <li>Store water in a cool, dark place away from sunlight</li>
-            <li>Rotate stored water every 6-12 months</li>
-            <li>Don't store water containers directly on concrete</li>
-            <li>Keep a water filter or purification tablets accessible</li>
+        <div className="rounded-lg border border-sky-100 bg-sky-50 p-4">
+          <h3 className="text-sm font-semibold text-sky-950">Storage basics</h3>
+          <ul className="mt-2 list-disc space-y-2 pl-5 text-sm text-sky-900">
+            <li>Use unopened commercial water or food-grade containers.</li>
+            <li>Label home-filled containers and replace the water every six months.</li>
+            <li>Keep containers cool, away from sunlight and harmful chemicals.</li>
+            <li>Store a treatment method and the instructions with your supply.</li>
           </ul>
         </div>
       </div>
-    </div>
+    </aside>
   );
 };
 

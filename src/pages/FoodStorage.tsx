@@ -1,536 +1,271 @@
-import React, { useState, useEffect, useCallback } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { ExternalLink, Plus, SlidersHorizontal } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import QuantityCalculator from "@/components/QuantityCalculator";
-import { useSupply, SupplyItem } from "@/contexts/SupplyContext";
 import SupplyItemComponent from "@/components/SupplyItem";
-import { 
-  Card, 
-  CardContent,
-  CardHeader,
-  CardTitle
-} from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { toast } from "@/components/ui/use-toast";
+import HouseholdProfileCard from "@/components/HouseholdProfileCard";
+import { useSupply, type SupplyItem } from "@/contexts/SupplyContext";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
-import InfoTooltip from "@/components/ui/InfoTooltip";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-// Base amounts for 1 person (per year)
-const BASE_AMOUNTS = {
-  // Grains
-  "wheat": 60,
-  "rice": 40,
-  "oats": 20,
-  "pasta": 15,
-  
-  // Legumes
-  "black-beans": 10,
-  "pinto-beans": 10,
-  "lentils": 8,
-  "split-peas": 5,
-  
-  // Fats & Oils
-  "vegetable-oil": 3,
-  "shortening": 3,
-  "peanut-butter": 5,
-  
-  // Sugars
-  "white-sugar": 20,
-  "brown-sugar": 5,
-  "honey": 5,
-  
-  // Canned Proteins
-  "tuna": 12,
-  "chicken": 12,
-  "salmon": 6,
-  "beef": 6,
-  
-  // Canned Fruits
-  "peaches": 12,
-  "pears": 12,
-  "pineapple": 12,
-  "applesauce": 12,
-  
-  // Canned Vegetables
-  "green-beans": 12,
-  "corn": 12,
-  "carrots": 12,
-  "tomatoes": 12,
-  "peas": 12,
-  "mixed-vegetables": 12,
-  
-  // Dried Items
-  "raisins": 5,
-  "apricots": 3,
-  "apple-slices": 3,
-  "banana-chips": 2
+const CHURCH_SOURCE =
+  "https://www.churchofjesuschrist.org/topics/food-storage/longer-term-food-supply?lang=eng";
+
+type FoodDefinition = Omit<SupplyItem, "recommendedAmount" | "currentAmount" | "type"> & {
+  annualPerPerson: number;
+  horizon: "long-term" | "pantry";
+  info: string;
 };
 
-// Add infoTooltip text for each food item
-const FOOD_INFO_TOOLTIPS: Record<string, string> = {
-  // Grains
-  "wheat": "Wheat is a staple for making bread and provides essential calories and nutrients. Store in airtight, food-grade containers in a cool, dry place.",
-  "rice": "White rice is shelf-stable and easy to cook, providing energy and versatility. Store in sealed containers to keep out pests and moisture.",
-  "oats": "Oats are nutritious, filling, and can be used for breakfast or baking. Store in airtight containers to prevent spoilage.",
-  "pasta": "Pasta is easy to prepare and has a long shelf life. Keep in original packaging or airtight containers in a dry place.",
-  // Legumes
-  "black-beans": "Black beans are high in protein and fiber, making them a valuable emergency food. Store dry beans in sealed containers away from moisture.",
-  "pinto-beans": "Pinto beans are versatile and nutritious. Store in a cool, dry place in airtight containers.",
-  "lentils": "Lentils cook quickly and are rich in protein. Store in airtight containers to extend shelf life.",
-  "split-peas": "Split peas are a good source of protein and cook faster than whole beans. Store in sealed containers in a dry place.",
-  // Fats & Oils
-  "vegetable-oil": "Vegetable oil is essential for cooking and calories. Store in a cool, dark place and rotate regularly as oils can go rancid.",
-  "shortening": "Shortening is shelf-stable and useful for baking. Store unopened in a cool, dry place.",
-  "peanut-butter": "Peanut butter provides protein and fat, and is ready to eat. Store unopened jars in a cool, dry place.",
-  // Sugars
-  "white-sugar": "Sugar is important for energy and food preservation. Store in airtight containers to prevent clumping.",
-  "brown-sugar": "Brown sugar is used for baking and flavor. Store in airtight containers to keep it soft.",
-  "honey": "Honey is a natural sweetener with an indefinite shelf life. Store in a tightly sealed container at room temperature.",
-  // Canned Proteins
-  "tuna": "Canned tuna is a ready-to-eat protein source. Store in a cool, dry place and rotate by expiration date.",
-  "chicken": "Canned chicken is shelf-stable and versatile. Store in a cool, dry place.",
-  "salmon": "Canned salmon provides protein and healthy fats. Store in a cool, dry place.",
-  "beef": "Canned beef is a hearty protein source. Store in a cool, dry place and use by the expiration date.",
-  // Canned Fruits
-  "peaches": "Canned peaches provide vitamins and variety. Store in a cool, dry place and rotate stock.",
-  "pears": "Canned pears are nutritious and have a long shelf life. Store in a cool, dry place.",
-  "pineapple": "Canned pineapple adds vitamin C and flavor. Store in a cool, dry place.",
-  "applesauce": "Canned applesauce is easy to digest and good for all ages. Store in a cool, dry place.",
-  // Canned Vegetables
-  "green-beans": "Canned green beans are a source of fiber and vitamins. Store in a cool, dry place.",
-  "corn": "Canned corn is sweet, filling, and shelf-stable. Store in a cool, dry place.",
-  "carrots": "Canned carrots provide vitamins and are ready to eat. Store in a cool, dry place.",
-  "tomatoes": "Canned tomatoes are versatile for cooking. Store in a cool, dry place.",
-  "peas": "Canned peas are a good source of protein and fiber. Store in a cool, dry place.",
-  "mixed-vegetables": "Mixed vegetables add variety and nutrition. Store in a cool, dry place.",
-  // Dried Fruits
-  "raisins": "Raisins are a sweet, energy-dense snack. Store in airtight containers to prevent hardening.",
-  "apricots": "Dried apricots provide vitamins and fiber. Store in airtight containers in a cool, dry place.",
-  "apple-slices": "Dried apple slices are a lightweight, nutritious snack. Store in airtight containers.",
-  "banana-chips": "Banana chips are a sweet, shelf-stable snack. Store in airtight containers to keep them crisp."
-};
+const FOOD_DEFINITIONS: FoodDefinition[] = [
+  { id: "wheat", name: "Wheat", annualPerPerson: 120, unit: "lbs", category: "Grains", horizon: "long-term", criticality: 4, guidanceLevel: "recommended", sourceLabel: "Church long-term food guidance", sourceUrl: CHURCH_SOURCE, info: "A durable grain for bread and other staples. Store dry in sealed, food-grade packaging." },
+  { id: "rice", name: "White Rice", annualPerPerson: 90, unit: "lbs", category: "Grains", horizon: "long-term", criticality: 4, guidanceLevel: "recommended", sourceLabel: "Church long-term food guidance", sourceUrl: CHURCH_SOURCE, info: "A versatile, shelf-stable grain. White rice stores longer than brown rice because it contains less oil." },
+  { id: "oats", name: "Rolled Oats", annualPerPerson: 45, unit: "lbs", category: "Grains", horizon: "long-term", criticality: 3, guidanceLevel: "recommended", sourceLabel: "Church long-term food guidance", sourceUrl: CHURCH_SOURCE, info: "Useful for breakfast and baking. Keep sealed, cool, and dry." },
+  { id: "pasta", name: "Pasta", annualPerPerson: 45, unit: "lbs", category: "Grains", horizon: "long-term", criticality: 3, guidanceLevel: "recommended", sourceLabel: "Church long-term food guidance", sourceUrl: CHURCH_SOURCE, info: "Easy to portion and prepare. Store sealed and protect it from moisture and pests." },
+  { id: "black-beans", name: "Black Beans", annualPerPerson: 15, unit: "lbs", category: "Legumes", horizon: "long-term", criticality: 4, guidanceLevel: "recommended", sourceLabel: "Church long-term food guidance", sourceUrl: CHURCH_SOURCE, info: "Protein- and fiber-rich. Older dry beans may need longer soaking and cooking." },
+  { id: "pinto-beans", name: "Pinto Beans", annualPerPerson: 20, unit: "lbs", category: "Legumes", horizon: "long-term", criticality: 4, guidanceLevel: "recommended", sourceLabel: "Church long-term food guidance", sourceUrl: CHURCH_SOURCE, info: "A versatile dry legume. Include cooking fuel and water in your plan." },
+  { id: "lentils", name: "Lentils", annualPerPerson: 15, unit: "lbs", category: "Legumes", horizon: "long-term", criticality: 4, guidanceLevel: "recommended", sourceLabel: "Church long-term food guidance", sourceUrl: CHURCH_SOURCE, info: "Lentils cook faster than many dry beans and add useful protein and variety." },
+  { id: "split-peas", name: "Split Peas", annualPerPerson: 10, unit: "lbs", category: "Legumes", horizon: "long-term", criticality: 3, guidanceLevel: "recommended", sourceLabel: "Church long-term food guidance", sourceUrl: CHURCH_SOURCE, info: "A compact protein source that works well in soups and cooks faster than whole beans." },
+  { id: "vegetable-oil", name: "Vegetable Oil", annualPerPerson: 3, unit: "gallons", category: "Fats & Oils", horizon: "pantry", criticality: 3, guidanceLevel: "household-specific", info: "Energy-dense and useful for cooking. Oils have a shorter shelf life, so buy what you use and rotate it." },
+  { id: "shortening", name: "Shortening", annualPerPerson: 3, unit: "lbs", category: "Fats & Oils", horizon: "pantry", criticality: 2, guidanceLevel: "household-specific", info: "Useful for baking. Check package dates and rotate regularly." },
+  { id: "peanut-butter", name: "Peanut Butter", annualPerPerson: 5, unit: "lbs", category: "Fats & Oils", horizon: "pantry", criticality: 3, guidanceLevel: "household-specific", info: "Ready-to-eat protein and fat. Account for allergies and rotate unopened jars." },
+  { id: "white-sugar", name: "White Sugar", annualPerPerson: 20, unit: "lbs", category: "Sugars", horizon: "pantry", criticality: 1, guidanceLevel: "household-specific", info: "Useful for cooking and preserving; store airtight and only in quantities your household uses." },
+  { id: "brown-sugar", name: "Brown Sugar", annualPerPerson: 5, unit: "lbs", category: "Sugars", horizon: "pantry", criticality: 1, guidanceLevel: "household-specific", info: "A rotating pantry item. Store airtight to slow hardening." },
+  { id: "honey", name: "Honey", annualPerPerson: 5, unit: "lbs", category: "Sugars", horizon: "pantry", criticality: 1, guidanceLevel: "household-specific", info: "A shelf-stable sweetener. Do not feed honey to infants under 12 months." },
+  ...[
+    ["tuna", "Tuna", "Canned Proteins"], ["chicken", "Chicken", "Canned Proteins"],
+    ["salmon", "Salmon", "Canned Proteins"], ["beef", "Beef", "Canned Proteins"],
+    ["peaches", "Peaches", "Canned Fruits"], ["pears", "Pears", "Canned Fruits"],
+    ["pineapple", "Pineapple", "Canned Fruits"], ["applesauce", "Applesauce", "Canned Fruits"],
+    ["green-beans", "Green Beans", "Canned Vegetables"], ["corn", "Corn", "Canned Vegetables"],
+    ["carrots", "Carrots", "Canned Vegetables"], ["tomatoes", "Tomatoes", "Canned Vegetables"],
+    ["peas", "Peas", "Canned Vegetables"], ["mixed-vegetables", "Mixed Vegetables", "Canned Vegetables"],
+  ].map(([id, name, category], index) => ({
+    id, name, category, annualPerPerson: index < 4 ? (index < 2 ? 12 : 6) : 12,
+    unit: "cans", horizon: "pantry" as const, criticality: (index < 4 ? 3 : 2) as 1 | 2 | 3 | 4 | 5,
+    guidanceLevel: "household-specific" as const,
+    info: "A rotating pantry item. Choose sizes and varieties your household already eats, and use the oldest first.",
+  })),
+  { id: "raisins", name: "Raisins", annualPerPerson: 5, unit: "lbs", category: "Dried Fruits", horizon: "pantry", criticality: 2, guidanceLevel: "household-specific", info: "A compact snack. Store airtight and rotate for best quality." },
+  { id: "apricots", name: "Dried Apricots", annualPerPerson: 3, unit: "lbs", category: "Dried Fruits", horizon: "pantry", criticality: 2, guidanceLevel: "household-specific", info: "A rotating dried-fruit option that adds variety and fiber." },
+  { id: "apple-slices", name: "Dried Apple Slices", annualPerPerson: 3, unit: "lbs", category: "Dried Fruits", horizon: "pantry", criticality: 2, guidanceLevel: "household-specific", info: "Store airtight in a cool, dry place and rotate." },
+  { id: "banana-chips", name: "Banana Chips", annualPerPerson: 2, unit: "lbs", category: "Dried Fruits", horizon: "pantry", criticality: 1, guidanceLevel: "household-specific", info: "A shelf-stable snack; check ingredients and rotate because added oils can become rancid." },
+];
 
-// Helper for comparing arrays of SupplyItems
-const areSupplyItemsEqual = (arr1: SupplyItem[], arr2: SupplyItem[]): boolean => {
-  if (arr1.length !== arr2.length) return false;
-  const map1 = new Map<string, SupplyItem>();
-  arr1.forEach(item => map1.set(item.id, item));
-  for (const item2 of arr2) {
-    const item1 = map1.get(item2.id);
-    if (!item1) return false;
-    if (
-      item1.currentAmount !== item2.currentAmount ||
-      item1.recommendedAmount !== item2.recommendedAmount ||
-      item1.name !== item2.name ||
-      item1.unit !== item2.unit ||
-      item1.category !== item2.category
-    ) {
-      return false;
-    }
-  }
-  return true;
-};
+const formatTarget = (value: number) =>
+  Number.isInteger(value) ? value : Number(value.toFixed(1));
 
 const FoodStorage = () => {
-  const { 
-    foodItems: contextFoodItems, 
-    updateFoodItem, 
+  const {
+    foodItems,
     initializeFoodItems,
     updateFoodItemsRecommendedAmounts,
-    peopleCount,
-    setPeopleCount
+    updateFoodItem,
+    calculateProgress,
+    preparednessData,
+    addCustomSupplyItem,
   } = useSupply();
-  const [foodItems, setFoodItems] = useState<SupplyItem[]>([]);
-  
-  // Calculate the recommended amount for an item based on the number of people
-  const calculateRecommendedAmount = (itemId: string, people: number) => {
-    return (BASE_AMOUNTS[itemId as keyof typeof BASE_AMOUNTS] || 0) * people;
-  };
+  const profile = preparednessData.householdProfile;
+  const people = Math.max(1, profile.adults + profile.children + profile.infants);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [weeklyUse, setWeeklyUse] = useState(1);
+  const [unit, setUnit] = useState("cans");
 
-  // Use a callback to ensure consistent behavior when updating recommended amounts
-  const updateRecommendedAmounts = useCallback((items: SupplyItem[], people: number) => {
-    const updatedItems = items.map(item => ({
-      ...item,
-      recommendedAmount: calculateRecommendedAmount(item.id, people)
-    }));
-    
-    // Update the component's state
-    setFoodItems(updatedItems);
-    
-    // Update the context to ensure cloud sync
-    updateFoodItemsRecommendedAmounts(updatedItems);
-    
-    return updatedItems;
-  }, [updateFoodItemsRecommendedAmounts]);
+  const standardItems = useMemo<SupplyItem[]>(
+    () =>
+      FOOD_DEFINITIONS.map(item => {
+        const horizonFraction =
+          item.horizon === "long-term"
+            ? profile.longTermMonths / 12
+            : profile.pantryWeeks / 52;
+        return {
+          ...item,
+          recommendedAmount: formatTarget(item.annualPerPerson * people * horizonFraction),
+          currentAmount: 0,
+          type: "food",
+        };
+      }),
+    [people, profile.longTermMonths, profile.pantryWeeks],
+  );
 
-  // Effect to initialize or update items when contextFoodItems or peopleCount changes
   useEffect(() => {
-    if (contextFoodItems.length === 0) {
-      const initialItems: SupplyItem[] = [
-        // Grains
-        { id: "wheat", name: "Wheat", recommendedAmount: calculateRecommendedAmount("wheat", peopleCount), currentAmount: 0, unit: "lbs", category: "Grains", type: "food" },
-        { id: "rice", name: "White Rice", recommendedAmount: calculateRecommendedAmount("rice", peopleCount), currentAmount: 0, unit: "lbs", category: "Grains", type: "food" },
-        { id: "oats", name: "Rolled Oats", recommendedAmount: calculateRecommendedAmount("oats", peopleCount), currentAmount: 0, unit: "lbs", category: "Grains", type: "food" },
-        { id: "pasta", name: "Pasta", recommendedAmount: calculateRecommendedAmount("pasta", peopleCount), currentAmount: 0, unit: "lbs", category: "Grains", type: "food" },
-        
-        // Legumes
-        { id: "black-beans", name: "Black Beans", recommendedAmount: calculateRecommendedAmount("black-beans", peopleCount), currentAmount: 0, unit: "lbs", category: "Legumes", type: "food" },
-        { id: "pinto-beans", name: "Pinto Beans", recommendedAmount: calculateRecommendedAmount("pinto-beans", peopleCount), currentAmount: 0, unit: "lbs", category: "Legumes", type: "food" },
-        { id: "lentils", name: "Lentils", recommendedAmount: calculateRecommendedAmount("lentils", peopleCount), currentAmount: 0, unit: "lbs", category: "Legumes", type: "food" },
-        { id: "split-peas", name: "Split Peas", recommendedAmount: calculateRecommendedAmount("split-peas", peopleCount), currentAmount: 0, unit: "lbs", category: "Legumes", type: "food" },
-        
-        // Fats & Oils
-        { id: "vegetable-oil", name: "Vegetable Oil", recommendedAmount: calculateRecommendedAmount("vegetable-oil", peopleCount), currentAmount: 0, unit: "gallons", category: "Fats & Oils", type: "food" },
-        { id: "shortening", name: "Shortening", recommendedAmount: calculateRecommendedAmount("shortening", peopleCount), currentAmount: 0, unit: "lbs", category: "Fats & Oils", type: "food" },
-        { id: "peanut-butter", name: "Peanut Butter", recommendedAmount: calculateRecommendedAmount("peanut-butter", peopleCount), currentAmount: 0, unit: "lbs", category: "Fats & Oils", type: "food" },
-        
-        // Sugars
-        { id: "white-sugar", name: "White Sugar", recommendedAmount: calculateRecommendedAmount("white-sugar", peopleCount), currentAmount: 0, unit: "lbs", category: "Sugars", type: "food" },
-        { id: "brown-sugar", name: "Brown Sugar", recommendedAmount: calculateRecommendedAmount("brown-sugar", peopleCount), currentAmount: 0, unit: "lbs", category: "Sugars", type: "food" },
-        { id: "honey", name: "Honey", recommendedAmount: calculateRecommendedAmount("honey", peopleCount), currentAmount: 0, unit: "lbs", category: "Sugars", type: "food" },
-        
-        // Canned Proteins
-        { id: "tuna", name: "Tuna", recommendedAmount: calculateRecommendedAmount("tuna", peopleCount), currentAmount: 0, unit: "cans", category: "Canned Proteins", type: "food" },
-        { id: "chicken", name: "Chicken", recommendedAmount: calculateRecommendedAmount("chicken", peopleCount), currentAmount: 0, unit: "cans", category: "Canned Proteins", type: "food" },
-        { id: "salmon", name: "Salmon", recommendedAmount: calculateRecommendedAmount("salmon", peopleCount), currentAmount: 0, unit: "cans", category: "Canned Proteins", type: "food" },
-        { id: "beef", name: "Beef", recommendedAmount: calculateRecommendedAmount("beef", peopleCount), currentAmount: 0, unit: "cans", category: "Canned Proteins", type: "food" },
-        
-        // Canned Fruits
-        { id: "peaches", name: "Peaches", recommendedAmount: calculateRecommendedAmount("peaches", peopleCount), currentAmount: 0, unit: "cans", category: "Canned Fruits", type: "food" },
-        { id: "pears", name: "Pears", recommendedAmount: calculateRecommendedAmount("pears", peopleCount), currentAmount: 0, unit: "cans", category: "Canned Fruits", type: "food" },
-        { id: "pineapple", name: "Pineapple", recommendedAmount: calculateRecommendedAmount("pineapple", peopleCount), currentAmount: 0, unit: "cans", category: "Canned Fruits", type: "food" },
-        { id: "applesauce", name: "Applesauce", recommendedAmount: calculateRecommendedAmount("applesauce", peopleCount), currentAmount: 0, unit: "cans", category: "Canned Fruits", type: "food" },
-        
-        // Canned Vegetables
-        { id: "green-beans", name: "Green Beans", recommendedAmount: calculateRecommendedAmount("green-beans", peopleCount), currentAmount: 0, unit: "cans", category: "Canned Vegetables", type: "food" },
-        { id: "corn", name: "Corn", recommendedAmount: calculateRecommendedAmount("corn", peopleCount), currentAmount: 0, unit: "cans", category: "Canned Vegetables", type: "food" },
-        { id: "carrots", name: "Carrots", recommendedAmount: calculateRecommendedAmount("carrots", peopleCount), currentAmount: 0, unit: "cans", category: "Canned Vegetables", type: "food" },
-        { id: "tomatoes", name: "Tomatoes", recommendedAmount: calculateRecommendedAmount("tomatoes", peopleCount), currentAmount: 0, unit: "cans", category: "Canned Vegetables", type: "food" },
-        { id: "peas", name: "Peas", recommendedAmount: calculateRecommendedAmount("peas", peopleCount), currentAmount: 0, unit: "cans", category: "Canned Vegetables", type: "food" },
-        { id: "mixed-vegetables", name: "Mixed Vegetables", recommendedAmount: calculateRecommendedAmount("mixed-vegetables", peopleCount), currentAmount: 0, unit: "cans", category: "Canned Vegetables", type: "food" },
-        
-        // Dried Items
-        { id: "raisins", name: "Raisins", recommendedAmount: calculateRecommendedAmount("raisins", peopleCount), currentAmount: 0, unit: "lbs", category: "Dried Fruits", type: "food" },
-        { id: "apricots", name: "Apricots", recommendedAmount: calculateRecommendedAmount("apricots", peopleCount), currentAmount: 0, unit: "lbs", category: "Dried Fruits", type: "food" },
-        { id: "apple-slices", name: "Apple Slices", recommendedAmount: calculateRecommendedAmount("apple-slices", peopleCount), currentAmount: 0, unit: "lbs", category: "Dried Fruits", type: "food" },
-        { id: "banana-chips", name: "Banana Chips", recommendedAmount: calculateRecommendedAmount("banana-chips", peopleCount), currentAmount: 0, unit: "lbs", category: "Dried Fruits", type: "food" },
-      ];
-      // Only initialize if different
-      if (!areSupplyItemsEqual(contextFoodItems, initialItems)) {
-        initializeFoodItems(initialItems);
-        setFoodItems(initialItems);
-      }
-    } else {
-      // Only update if recommended amounts actually changed
-      const updatedItems = contextFoodItems.map(item => ({
-        ...item,
-        recommendedAmount: calculateRecommendedAmount(item.id, peopleCount)
-      }));
-      if (!areSupplyItemsEqual(contextFoodItems, updatedItems)) {
-        updateFoodItemsRecommendedAmounts(updatedItems);
-        setFoodItems(updatedItems);
-      } else {
-        setFoodItems(contextFoodItems);
-      }
-    }
-  }, [peopleCount, contextFoodItems, initializeFoodItems, updateFoodItemsRecommendedAmounts]);
+    initializeFoodItems(standardItems);
+  }, [initializeFoodItems, standardItems]);
 
-  const handleQuantityChange = (newCount: number) => {
-    setPeopleCount(newCount);
+  const visibleItems = useMemo(
+    () =>
+      foodItems.map(item =>
+        item.isCustom && item.consumptionRatePerWeek
+          ? {
+              ...item,
+              recommendedAmount: formatTarget(
+                item.consumptionRatePerWeek * profile.pantryWeeks,
+              ),
+            }
+          : item,
+      ),
+    [foodItems, profile.pantryWeeks],
+  );
 
-    toast({
-      title: "People Count Updated",
-      description: `Recommendations now calculated for ${newCount} people.`,
+  useEffect(() => {
+    updateFoodItemsRecommendedAmounts(visibleItems);
+  }, [updateFoodItemsRecommendedAmounts, visibleItems]);
+
+  const groups = {
+    staples: visibleItems.filter(item =>
+      ["Grains", "Legumes", "Fats & Oils", "Sugars"].includes(item.category),
+    ),
+    canned: visibleItems.filter(item =>
+      ["Canned Proteins", "Canned Fruits", "Canned Vegetables"].includes(item.category),
+    ),
+    household: visibleItems.filter(
+      item =>
+        item.isCustom ||
+        ["Dried Fruits", "Nuts & Seeds", "Freeze-Dried", "Household Foods"].includes(
+          item.category,
+        ),
+    ),
+  };
+
+  const addHouseholdFood = () => {
+    if (!name.trim() || weeklyUse <= 0) return;
+    addCustomSupplyItem("food", {
+      name: name.trim(),
+      unit,
+      category: "Household Foods",
+      recommendedAmount: formatTarget(weeklyUse * profile.pantryWeeks),
+      consumptionRatePerWeek: weeklyUse,
+      criticality: 2,
+      guidanceLevel: "household-specific",
     });
+    setName("");
+    setWeeklyUse(1);
+    setDialogOpen(false);
   };
 
-  const handleUpdateCurrentAmount = (id: string, amount: number) => {
-    // Update local state
-    setFoodItems(prev => 
-      prev.map(item => 
-        item.id === id ? { ...item, currentAmount: amount } : item
-      )
-    );
-    
-    // Update the supply context (which will trigger database sync)
-    updateFoodItem(id, amount);
-  };
-
-  // Group items by category
-  const staples = foodItems.filter(item => 
-    ["Grains", "Legumes", "Fats & Oils", "Sugars"].includes(item.category)
-  );
-  
-  const canned = foodItems.filter(item => 
-    ["Canned Proteins", "Canned Fruits", "Canned Vegetables"].includes(item.category)
-  );
-  
-  const dried = foodItems.filter(item => 
-    ["Dried Fruits", "Nuts & Seeds", "Freeze-Dried"].includes(item.category)
-  );
-
-  // Calculate overall progress
-  const calculateProgress = (items: SupplyItem[]) => {
-    if (items.length === 0) return 0;
-    
-    const totalRecommended = items.reduce((sum, item) => sum + item.recommendedAmount, 0);
-    const totalCurrent = items.reduce((sum, item) => sum + Math.min(item.currentAmount, item.recommendedAmount), 0);
-    
-    return Math.floor((totalCurrent / totalRecommended) * 100);
-  };
-
-  const overallProgress = calculateProgress(foodItems);
+  const renderItems = (items: SupplyItem[]) =>
+    items.map(item => {
+      const definition = FOOD_DEFINITIONS.find(definition => definition.id === item.id);
+      return (
+        <SupplyItemComponent
+          key={item.id}
+          {...item}
+          onUpdateCurrentAmount={updateFoodItem}
+          infoTooltip={definition?.info || "A household-specific rotating pantry item."}
+          sourceLabel={item.sourceLabel}
+          sourceUrl={item.sourceUrl}
+        />
+      );
+    });
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-slate-50">
       <Navbar />
-      
-      {/* Header */}
-      <div className="pt-20 bg-gray-50">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <div className="max-w-3xl mx-auto text-center">
-            <h1 className="text-3xl md:text-4xl font-bold text-gray-900">Long-Term Food Storage</h1>
-            <p className="mt-4 text-lg text-gray-600">
-              A comprehensive guide to building and maintaining your long-term food storage,
-              ensuring your family has nutritious options in any situation.
+      <header className="pt-20 bg-white border-b">
+        <div className="container mx-auto px-4 py-10 sm:px-6">
+          <div className="mx-auto max-w-3xl text-center">
+            <h1 className="text-3xl font-bold text-slate-950 sm:text-4xl">Food resilience planner</h1>
+            <p className="mt-4 text-base text-slate-600 sm:text-lg">
+              Build a rotating pantry from foods you use, then add durable staples at a pace your
+              household can afford and manage.
             </p>
           </div>
         </div>
-      </div>
+      </header>
 
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-          {/* Sidebar */}
-          <div className="lg:col-span-1">
-            <div className="space-y-6 sticky top-24">
-              <QuantityCalculator 
-                value={peopleCount}
-                onChange={handleQuantityChange}
-              />
+      <main className="container mx-auto flex-1 px-4 py-8 sm:px-6 lg:px-8">
+        <div className="grid gap-8 lg:grid-cols-4">
+          <aside className="min-w-0 space-y-5 lg:col-span-1">
+            <HouseholdProfileCard />
+            <Card>
+              <CardContent className="p-5">
+                <div className="flex items-center justify-between">
+                  <span className="font-medium text-slate-700">Weighted progress</span>
+                  <span className="text-2xl font-bold text-sky-700">{calculateProgress(visibleItems)}%</span>
+                </div>
+                <Progress value={calculateProgress(visibleItems)} className="mt-3 h-2" />
+                <p className="mt-3 text-xs text-slate-500">Each item is normalized before safety weighting, so pounds and cans are never added together.</p>
+              </CardContent>
+            </Card>
+          </aside>
 
-              <Card className="border-gray-100">
-                <CardContent className="p-6">
-                  <h3 className="font-medium text-gray-900 mb-2">Overall Progress</h3>
-                  <div className="space-y-2">
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-gray-500">Storage Complete</span>
-                      <span className="text-lg font-bold text-gray-900">{overallProgress}%</span>
-                    </div>
-                    <Progress value={overallProgress} className="h-2" />
-                  </div>
-                </CardContent>
-              </Card>
-
-              <div className="bg-amber-50 rounded-lg p-4 border border-amber-100">
-                <h3 className="text-sm font-medium text-amber-800 mb-2">Why Store Food?</h3>
-                <p className="text-sm text-amber-700">
-                  Long-term food storage provides security during natural disasters, economic hardship, or supply chain disruptions. 
-                  A well-planned food storage system ensures your family's nutritional needs are met.
-                </p>
-              </div>
-            </div>
-          </div>
-          
-          {/* Main Content */}
-          <div className="lg:col-span-3">
-            <Card className="mb-8">
-              <CardHeader>
-                <CardTitle>Food Storage Tracker</CardTitle>
+          <section className="min-w-0 lg:col-span-3">
+            <Card>
+              <CardHeader className="gap-4 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <CardTitle>Household food targets</CardTitle>
+                  <p className="mt-2 text-sm text-slate-600">
+                    {people} {people === 1 ? "person" : "people"} · {profile.pantryWeeks}-week
+                    rotating pantry · {profile.longTermMonths}-month durable-staple target
+                  </p>
+                </div>
+                <Button className="min-h-11" onClick={() => setDialogOpen(true)}>
+                  <Plus className="mr-2 h-4 w-4" /> Add food you use
+                </Button>
               </CardHeader>
               <CardContent>
-                <p className="text-gray-600 mb-4">
-                  Track your progress by entering the amounts you currently have. The recommendations below are for {peopleCount} {peopleCount === 1 ? 'person' : 'people'} for one year.
-                </p>
+                <div className="mb-5 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+                  <div className="flex gap-2">
+                    <SlidersHorizontal className="mt-0.5 h-4 w-4 shrink-0" />
+                    <p>
+                      Grains and legumes use the Church’s broad long-term categories as a planning
+                      framework. The mix shown here is an editable starting point—not a nutrition
+                      prescription. Account for allergies, medical needs, cooking fuel, water, and
+                      foods your family will actually eat.
+                    </p>
+                  </div>
+                  <a href={CHURCH_SOURCE} target="_blank" rel="noreferrer" className="mt-3 inline-flex items-center font-medium text-amber-800 hover:underline">
+                    Review the source guidance <ExternalLink className="ml-1 h-3.5 w-3.5" />
+                  </a>
+                </div>
 
-                <Tabs defaultValue="staples" className="w-full">
-                  <TabsList className="grid grid-cols-3 mb-4">
-                    <TabsTrigger value="staples">Staples</TabsTrigger>
-                    <TabsTrigger value="canned">Canned Goods</TabsTrigger>
-                    <TabsTrigger value="dried">Dried Foods</TabsTrigger>
+                <Tabs defaultValue="staples">
+                  <TabsList className="grid h-auto w-full grid-cols-3">
+                    <TabsTrigger className="min-h-11 px-2 text-xs sm:text-sm" value="staples">Staples</TabsTrigger>
+                    <TabsTrigger className="min-h-11 px-2 text-xs sm:text-sm" value="canned">Canned</TabsTrigger>
+                    <TabsTrigger className="min-h-11 px-2 text-xs sm:text-sm" value="household">My foods</TabsTrigger>
                   </TabsList>
-                  
-                  <TabsContent value="staples">
-                    <div className="space-y-2">
-                      <h3 className="font-medium text-gray-900">Grains</h3>
-                      {staples.filter(item => item.category === "Grains").map(item => (
-                        <SupplyItemComponent 
-                          key={item.id}
-                          id={item.id}
-                          name={item.name}
-                          recommendedAmount={item.recommendedAmount}
-                          unit={item.unit}
-                          category={item.category}
-                          onUpdateCurrentAmount={handleUpdateCurrentAmount}
-                          currentAmount={item.currentAmount}
-                          infoTooltip={FOOD_INFO_TOOLTIPS[item.id]}
-                        />
-                      ))}
-
-                      <h3 className="font-medium text-gray-900 mt-6">Legumes</h3>
-                      {staples.filter(item => item.category === "Legumes").map(item => (
-                        <SupplyItemComponent 
-                          key={item.id}
-                          id={item.id}
-                          name={item.name}
-                          recommendedAmount={item.recommendedAmount}
-                          unit={item.unit}
-                          category={item.category}
-                          onUpdateCurrentAmount={handleUpdateCurrentAmount}
-                          currentAmount={item.currentAmount}
-                          infoTooltip={FOOD_INFO_TOOLTIPS[item.id]}
-                        />
-                      ))}
-
-                      <h3 className="font-medium text-gray-900 mt-6">Fats & Oils</h3>
-                      {staples.filter(item => item.category === "Fats & Oils").map(item => (
-                        <SupplyItemComponent 
-                          key={item.id}
-                          id={item.id}
-                          name={item.name}
-                          recommendedAmount={item.recommendedAmount}
-                          unit={item.unit}
-                          category={item.category}
-                          onUpdateCurrentAmount={handleUpdateCurrentAmount}
-                          currentAmount={item.currentAmount}
-                          infoTooltip={FOOD_INFO_TOOLTIPS[item.id]}
-                        />
-                      ))}
-
-                      <h3 className="font-medium text-gray-900 mt-6">Sugars</h3>
-                      {staples.filter(item => item.category === "Sugars").map(item => (
-                        <SupplyItemComponent 
-                          key={item.id}
-                          id={item.id}
-                          name={item.name}
-                          recommendedAmount={item.recommendedAmount}
-                          unit={item.unit}
-                          category={item.category}
-                          onUpdateCurrentAmount={handleUpdateCurrentAmount}
-                          currentAmount={item.currentAmount}
-                          infoTooltip={FOOD_INFO_TOOLTIPS[item.id]}
-                        />
-                      ))}
-                    </div>
-                  </TabsContent>
-                  
-                  <TabsContent value="canned">
-                    <div className="space-y-2">
-                      <h3 className="font-medium text-gray-900">Canned Proteins</h3>
-                      {canned.filter(item => item.category === "Canned Proteins").map(item => (
-                        <SupplyItemComponent 
-                          key={item.id}
-                          id={item.id}
-                          name={item.name}
-                          recommendedAmount={item.recommendedAmount}
-                          unit={item.unit}
-                          category={item.category}
-                          onUpdateCurrentAmount={handleUpdateCurrentAmount}
-                          currentAmount={item.currentAmount}
-                          infoTooltip={FOOD_INFO_TOOLTIPS[item.id]}
-                        />
-                      ))}
-
-                      <h3 className="font-medium text-gray-900 mt-6">Canned Fruits</h3>
-                      {canned.filter(item => item.category === "Canned Fruits").map(item => (
-                        <SupplyItemComponent 
-                          key={item.id}
-                          id={item.id}
-                          name={item.name}
-                          recommendedAmount={item.recommendedAmount}
-                          unit={item.unit}
-                          category={item.category}
-                          onUpdateCurrentAmount={handleUpdateCurrentAmount}
-                          currentAmount={item.currentAmount}
-                          infoTooltip={FOOD_INFO_TOOLTIPS[item.id]}
-                        />
-                      ))}
-
-                      <h3 className="font-medium text-gray-900 mt-6">Canned Vegetables</h3>
-                      {canned.filter(item => item.category === "Canned Vegetables").map(item => (
-                        <SupplyItemComponent 
-                          key={item.id}
-                          id={item.id}
-                          name={item.name}
-                          recommendedAmount={item.recommendedAmount}
-                          unit={item.unit}
-                          category={item.category}
-                          onUpdateCurrentAmount={handleUpdateCurrentAmount}
-                          currentAmount={item.currentAmount}
-                          infoTooltip={FOOD_INFO_TOOLTIPS[item.id]}
-                        />
-                      ))}
-                    </div>
-                  </TabsContent>
-                  
-                  <TabsContent value="dried">
-                    <div className="space-y-2">
-                      <h3 className="font-medium text-gray-900">Dried Fruits</h3>
-                      {dried.filter(item => item.category === "Dried Fruits").map(item => (
-                        <SupplyItemComponent 
-                          key={item.id}
-                          id={item.id}
-                          name={item.name}
-                          recommendedAmount={item.recommendedAmount}
-                          unit={item.unit}
-                          category={item.category}
-                          onUpdateCurrentAmount={handleUpdateCurrentAmount}
-                          currentAmount={item.currentAmount}
-                          infoTooltip={FOOD_INFO_TOOLTIPS[item.id]}
-                        />
-                      ))}
-                    </div>
+                  <TabsContent value="staples" className="mt-5 space-y-2">{renderItems(groups.staples)}</TabsContent>
+                  <TabsContent value="canned" className="mt-5 space-y-2">{renderItems(groups.canned)}</TabsContent>
+                  <TabsContent value="household" className="mt-5 space-y-2">
+                    {groups.household.length ? renderItems(groups.household) : (
+                      <div className="rounded-lg border border-dashed p-8 text-center text-sm text-slate-600">
+                        Add the foods your household already eats. Their targets will scale from your
+                        weekly use and pantry horizon.
+                      </div>
+                    )}
                   </TabsContent>
                 </Tabs>
               </CardContent>
             </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Food Storage Tips</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="border-l-4 border-amber-400 pl-4 py-1">
-                    <h3 className="font-medium text-gray-900">Store What You Eat, Eat What You Store</h3>
-                    <p className="text-gray-600 text-sm mt-1">
-                      Focus on foods your family regularly consumes to ensure rotation and familiarity.
-                    </p>
-                  </div>
-
-                  <div className="border-l-4 border-amber-400 pl-4 py-1">
-                    <h3 className="font-medium text-gray-900">Proper Storage Containers</h3>
-                    <p className="text-gray-600 text-sm mt-1">
-                      Use food-grade containers with airtight seals. Consider oxygen absorbers for long-term storage.
-                    </p>
-                  </div>
-
-                  <div className="border-l-4 border-amber-400 pl-4 py-1">
-                    <h3 className="font-medium text-gray-900">Cool, Dark, and Dry</h3>
-                    <p className="text-gray-600 text-sm mt-1">
-                      Maintain a storage area that's consistently cool (below 70°F if possible), dark, and has low humidity.
-                    </p>
-                  </div>
-
-                  <div className="border-l-4 border-amber-400 pl-4 py-1">
-                    <h3 className="font-medium text-gray-900">Rotation System</h3>
-                    <p className="text-gray-600 text-sm mt-1">
-                      Implement a "First In, First Out" (FIFO) rotation system to ensure food is used before expiration.
-                    </p>
-                  </div>
-
-                  <div className="border-l-4 border-amber-400 pl-4 py-1">
-                    <h3 className="font-medium text-gray-900">Diversify Your Storage</h3>
-                    <p className="text-gray-600 text-sm mt-1">
-                      Include a variety of foods to provide balanced nutrition and prevent menu fatigue.
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+          </section>
         </div>
-      </div>
+      </main>
 
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add a household food</DialogTitle>
+            <DialogDescription>Use your real weekly consumption so the target remains useful and rotates naturally.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-2">
+            <div className="space-y-2"><Label htmlFor="custom-food-name">Food</Label><Input id="custom-food-name" className="h-11" value={name} onChange={event => setName(event.target.value)} placeholder="Shelf-stable milk" /></div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2"><Label htmlFor="weekly-use">Used per week</Label><Input id="weekly-use" className="h-11" type="number" min="0.1" step="0.1" value={weeklyUse} onChange={event => setWeeklyUse(Math.max(0, Number(event.target.value)))} /></div>
+              <div className="space-y-2"><Label>Unit</Label><Select value={unit} onValueChange={setUnit}><SelectTrigger className="h-11"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="cans">cans</SelectItem><SelectItem value="jars">jars</SelectItem><SelectItem value="packages">packages</SelectItem><SelectItem value="lbs">lbs</SelectItem><SelectItem value="gallons">gallons</SelectItem></SelectContent></Select></div>
+            </div>
+            <p className="text-sm text-slate-600">Target: {formatTarget(weeklyUse * profile.pantryWeeks)} {unit} for {profile.pantryWeeks} weeks.</p>
+          </div>
+          <DialogFooter><Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button><Button onClick={addHouseholdFood}>Add food</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
       <Footer />
     </div>
   );

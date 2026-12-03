@@ -1,78 +1,64 @@
-import { useState } from "react";
-import { Droplets } from "lucide-react";
+import { Droplets, ExternalLink } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import HouseholdProfileCard from "@/components/HouseholdProfileCard";
 import WaterStorageSidebar from "@/components/water/WaterStorageSidebar";
 import WaterStorageOptions from "@/components/water/WaterStorageOptions";
 import WaterPurificationMethods from "@/components/water/WaterPurificationMethods";
 import WaterStorageFAQs from "@/components/water/WaterStorageFAQs";
 import { waterMethods, purificationMethods } from "@/data/waterStorageData";
+import { useSupply } from "@/contexts/SupplyContext";
+
+const CDC_WATER =
+  "https://www.cdc.gov/water-emergency/about/how-to-create-and-store-an-emergency-water-supply.html";
 
 const WaterStorage = () => {
-  const [peopleCount, setPeopleCount] = useState(1);
-  const [days, setDays] = useState(14);
+  const { preparednessData, updateHouseholdProfile } = useSupply();
+  const profile = preparednessData.householdProfile;
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-slate-50">
       <Navbar />
-      
-      <div className="w-full max-w-3xl mx-auto">
-        {/* Hero Image */}
-        <div className="rounded-2xl overflow-hidden mt-20 mb-8 shadow-md">
-          <img
-            src="https://images.unsplash.com/photo-1464983953574-0892a716854b?auto=format&fit=crop&w=800&q=80"
-            alt="Large blue water storage barrels in a garage or storage area"
-            className="w-full h-64 object-cover object-center"
-            style={{ background: '#eaf6fb' }}
-          />
-        </div>
-        {/* Title & Subtitle */}
-        <h1 className="text-4xl md:text-5xl font-extrabold text-gray-900 text-center mb-4">Water Storage for Emergencies</h1>
-        <p className="text-lg text-gray-700 text-center mb-10 max-w-2xl mx-auto">
-          Learn how to store, calculate, and purify water to keep your family safe in any situation.
-        </p>
-        {/* Info Box */}
-        <div className="bg-sky-50 rounded-xl p-6 flex items-start gap-4 mb-8 shadow-sm border border-sky-100">
-          <span className="bg-sky-100 rounded-full p-3 flex items-center justify-center">
-            <Droplets className="w-7 h-7 text-sky-500" />
+      <header className="border-b bg-gradient-to-br from-sky-50 via-white to-cyan-50 pt-20">
+        <div className="container mx-auto px-4 py-10 text-center sm:px-6">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-100">
+            <Droplets className="h-8 w-8 text-sky-700" />
           </span>
-          <div>
-            <h2 className="font-bold text-lg mb-1 text-gray-900">Why Store Water?</h2>
-            <p className="text-gray-800 text-base">
-              Water is the most critical supply in an emergency. Store at least one gallon per person per day for drinking and sanitation. Plan for at least two weeks if possible.
-            </p>
-          </div>
+          <h1 className="mt-5 text-3xl font-bold text-slate-950 sm:text-4xl">Emergency water planner</h1>
+          <p className="mx-auto mt-4 max-w-2xl text-base text-slate-600 sm:text-lg">
+            Calculate a household reserve, choose manageable containers, and keep safe treatment
+            instructions available offline.
+          </p>
+          <a href={CDC_WATER} target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center text-sm font-medium text-sky-700 hover:underline">
+            Review CDC emergency-water guidance <ExternalLink className="ml-1 h-3.5 w-3.5" />
+          </a>
         </div>
-      </div>
+      </header>
 
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-          {/* Sidebar */}
-          <WaterStorageSidebar 
-            peopleCount={peopleCount}
-            days={days}
-            onPeopleChange={setPeopleCount}
-            onDaysChange={setDays}
-          />
-          
-          {/* Main Content */}
-          <div className="lg:col-span-3">
-            <div className="space-y-8">
-              <WaterStorageOptions waterMethods={waterMethods} />
-              <WaterPurificationMethods purificationMethods={purificationMethods} />
-              <WaterStorageFAQs />
-              {/* Tip Box */}
-              <div className="bg-sky-50 rounded-xl p-4 flex items-center gap-3 mt-10 border border-sky-100">
-                <span className="bg-sky-100 rounded-full p-2 flex items-center justify-center">
-                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6 text-sky-500"><path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M12 20a8 8 0 100-16 8 8 0 000 16z" /></svg>
-                </span>
-                <span className="text-sky-900 text-base">Rotate your stored water every 6-12 months and keep purification supplies on hand for added safety.</span>
-              </div>
+      <main className="container mx-auto flex-1 px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mb-8"><HouseholdProfileCard /></div>
+        <div className="grid gap-8 lg:grid-cols-4">
+          <WaterStorageSidebar profile={profile} onChange={updateHouseholdProfile} />
+          <section className="min-w-0 space-y-8 lg:col-span-3">
+            <div className="rounded-xl border border-sky-200 bg-sky-50 p-5">
+              <h2 className="font-semibold text-sky-950">One gallon is a planning baseline</h2>
+              <p className="mt-2 text-sm text-sky-900">
+                Heat, illness, pregnancy, physical activity, and medical needs can increase water
+                requirements. Pet needs vary by species and size; use veterinary guidance and set
+                the pet allocation in your household profile.
+              </p>
             </div>
-          </div>
+            <WaterStorageOptions waterMethods={waterMethods} />
+            <WaterPurificationMethods purificationMethods={purificationMethods} />
+            <WaterStorageFAQs />
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950">
+              <strong>Never guess at treatment.</strong> Use the current instructions from public
+              health authorities and the product label. Cloudy water, chemical contamination, and
+              different bleach concentrations require different handling.
+            </div>
+          </section>
         </div>
-      </div>
-
+      </main>
       <Footer />
     </div>
   );

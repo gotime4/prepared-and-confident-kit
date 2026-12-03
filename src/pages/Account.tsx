@@ -20,10 +20,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { Download, ShieldCheck } from "lucide-react";
 
 export default function Account() {
   const { user, deleteAccount, isAuthenticated } = useAuth();
-  const { isSyncing } = useSupply();
+  const { isSyncing, foodItems, kitItems, preparednessData } = useSupply();
   const navigate = useNavigate();
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [confirmText, setConfirmText] = useState("");
@@ -42,13 +43,36 @@ export default function Account() {
   
   const handleDeleteConfirm = async () => {
     setIsSubmitting(true);
-    await deleteAccount();
+    const deleted = await deleteAccount();
     setIsSubmitting(false);
-    navigate("/");
+    if (deleted) navigate("/");
   };
 
   // Determine if delete button should be enabled
   const isDeleteEnabled = confirmText.toLowerCase() === "delete my account";
+
+  const handleExport = () => {
+    const exportData = {
+      exportedAt: new Date().toISOString(),
+      formatVersion: 1,
+      account: {
+        name: user.name,
+        email: user.email,
+      },
+      foodItems,
+      kitItems,
+      preparednessData,
+    };
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `reliancehq-export-${new Date().toISOString().slice(0, 10)}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -92,12 +116,37 @@ export default function Account() {
                 <Input id="email" value={user.email} disabled />
               </div>
               
-              <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
-                <Input id="password" value="••••••••" type="password" disabled />
-                <p className="text-xs text-muted-foreground">
-                  Password changes are not yet supported
-                </p>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+                This account uses Google sign-in. RelianceHQ does not store a password for you.
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card className="mb-8 border-sky-200">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <ShieldCheck className="h-5 w-5 text-sky-700" />
+                Data controls
+              </CardTitle>
+              <CardDescription>
+                Download a portable copy and understand what RelianceHQ retains.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <p className="text-sm text-slate-600">
+                Your export includes household supplies, pathway assessments, private goals,
+                course-interest preferences, maintenance tasks, and family-plan fields. It does
+                not include your Google password.
+              </p>
+              <Button type="button" variant="outline" onClick={handleExport}>
+                <Download className="mr-2 h-4 w-4" />
+                Download my data
+              </Button>
+              <div className="rounded-lg bg-slate-50 p-4 text-sm text-slate-600">
+                Account data is retained while your account remains active. Deleting the account
+                requests permanent deletion of its RelianceHQ data. Formal ward pilots must define
+                shorter retention periods for participation and reporting data before real
+                administration is enabled.
               </div>
             </CardContent>
           </Card>
@@ -115,7 +164,7 @@ export default function Account() {
                 <h3 className="font-medium">Delete Account</h3>
                 <p className="text-sm text-muted-foreground">
                   Permanently delete your account and all associated data including your 72-hour kit inventory,
-                  food storage plans, and preparation reports.
+                  food storage plans, private goals, course interests, and preparation reports.
                 </p>
                 <Button 
                   variant="destructive" 
@@ -141,7 +190,7 @@ export default function Account() {
               <p>
                 This action <strong>cannot be undone</strong>. This will permanently delete your 
                 account and all associated data including your 72-hour kit inventory,
-                food storage plans, and preparation reports.
+                food storage plans, private goals, course interests, and preparation reports.
               </p>
               
               <div className="space-y-2 border-t border-b py-4">

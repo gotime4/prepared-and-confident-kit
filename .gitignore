@@ -11,6 +11,22 @@ node_modules
 dist
 dist-ssr
 *.local
+*.tsbuildinfo
+
+# Private configuration, credentials, and local database/runtime state
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+.wrangler/
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.pem
+*.key
+backups/
 
 # Editor directories and files
 .vscode/*

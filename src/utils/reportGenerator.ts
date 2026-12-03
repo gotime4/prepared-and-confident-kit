@@ -14,7 +14,18 @@ interface ReportData {
     inProgress: number;
     notStarted: number;
   };
-  allItems: SupplyItem[]; // Added all items to the report data
+  allItems: SupplyItem[];
+  pathwaySummary: {
+    title: string;
+    confidence: number;
+    isPriority: boolean;
+  }[];
+  activeGoals: {
+    pathway: string;
+    title: string;
+    nextAction: string;
+    dueDate?: string;
+  }[];
 }
 
 // Helper function to format date
@@ -57,13 +68,22 @@ const drawProgressBar = (
 
 // Main function to generate PDF report
 export const generatePDF = (reportData: ReportData): void => {
-  const { foodProgress, kitProgress, overallScore, priorityItems, completedCounts, allItems } = reportData;
+  const {
+    foodProgress,
+    kitProgress,
+    overallScore,
+    priorityItems,
+    completedCounts,
+    allItems,
+    pathwaySummary,
+    activeGoals,
+  } = reportData;
   const doc = new jsPDF();
   
   // Set title
   doc.setFontSize(22);
   doc.setTextColor('#0f172a');
-  doc.text('Preparedness Report', 105, 20, { align: 'center' });
+  doc.text('Private Household Report', 105, 20, { align: 'center' });
   
   // Set date
   doc.setFontSize(12);
@@ -107,6 +127,66 @@ export const generatePDF = (reportData: ReportData): void => {
       fillColor: [241, 245, 249]
     },
   });
+
+  doc.addPage();
+  doc.setFontSize(16);
+  doc.setTextColor('#0f172a');
+  doc.text('Self-Reliance Pathways and Goals', 20, 20);
+  doc.setFontSize(10);
+  doc.setTextColor('#64748b');
+  doc.text(
+    'Private household planning information. Share this report only if you choose.',
+    20,
+    28,
+  );
+
+  autoTable(doc, {
+    startY: 36,
+    head: [['Pathway', 'Confidence', 'Priority']],
+    body: pathwaySummary.map(pathway => [
+      pathway.title,
+      pathway.confidence === 0 ? 'Not reviewed' : `${pathway.confidence} of 4`,
+      pathway.isPriority ? 'Yes' : '',
+    ]),
+    headStyles: {
+      fillColor: [15, 23, 42],
+      textColor: [255, 255, 255],
+    },
+    alternateRowStyles: {
+      fillColor: [241, 245, 249],
+    },
+  });
+
+  if (activeGoals.length > 0) {
+    const goalsStartY =
+      ((doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY || 100) + 12;
+    doc.setFontSize(14);
+    doc.setTextColor('#0f172a');
+    doc.text('Active Goals', 20, goalsStartY);
+    autoTable(doc, {
+      startY: goalsStartY + 6,
+      head: [['Pathway', 'Goal', 'Next action', 'Due']],
+      body: activeGoals.map(goal => [
+        goal.pathway,
+        goal.title,
+        goal.nextAction,
+        goal.dueDate || '',
+      ]),
+      headStyles: {
+        fillColor: [15, 23, 42],
+        textColor: [255, 255, 255],
+      },
+      styles: {
+        fontSize: 8,
+      },
+      columnStyles: {
+        0: { cellWidth: 28 },
+        1: { cellWidth: 45 },
+        2: { cellWidth: 72 },
+        3: { cellWidth: 25 },
+      },
+    });
+  }
   
   // Add completed items section
   doc.setFontSize(14);
@@ -280,7 +360,7 @@ export const generatePDF = (reportData: ReportData): void => {
     doc.setFontSize(10);
     doc.setTextColor('#94a3b8');
     doc.text(
-      'Powered by RelianceHQ - Your Family Preparedness Partner',
+      'RelianceHQ private household report - not automatically shared with leaders',
       105,
       doc.internal.pageSize.height - 10,
       { align: 'center' }
@@ -288,5 +368,5 @@ export const generatePDF = (reportData: ReportData): void => {
   }
   
   // Save the PDF
-  doc.save('preparedness-report.pdf');
+  doc.save('reliancehq-private-household-report.pdf');
 };

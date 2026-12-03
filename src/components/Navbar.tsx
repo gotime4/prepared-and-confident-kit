@@ -1,310 +1,55 @@
-import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
-import { Box, Utensils, Droplets, Menu, X, ExternalLink, FileText, Home, ChevronDown, BookOpen } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { BookOpen, ClipboardList, CircleGauge, Compass, Ellipsis, Home, Menu, MessageSquare, PackageSearch, Settings, ShoppingCart, X, CalendarDays } from "lucide-react";
 import { UserProfile } from "./UserProfile";
-import {
-  NavigationMenu,
-  NavigationMenuContent,
-  NavigationMenuContentRight,
-  NavigationMenuItem,
-  NavigationMenuLink,
-  NavigationMenuList,
-  NavigationMenuTrigger,
-} from "@/components/ui/navigation-menu";
-import { cn } from "@/lib/utils";
-import * as NavigationMenuPrimitive from "@radix-ui/react-navigation-menu";
+import AutosaveStatus from "./AutosaveStatus";
+import { isOrganizationPath, useWorkspace } from "@/contexts/WorkspaceContext";
 
-interface NavLinkProps {
-  to: string;
-  icon: React.ReactNode;
-  label: string;
-  isScrolled: boolean;
+const household = [
+  { to: "/today", label: "Today", icon: Home },
+  { to: "/readiness", label: "My plan", icon: CircleGauge },
+  { to: "/inventory", label: "Supplies", icon: PackageSearch },
+  { to: "/shopping", label: "Buy next", icon: ShoppingCart },
+  { to: "/pathways", label: "Goals & support", icon: Compass },
+  { to: "/learn", label: "Learn", icon: BookOpen },
+];
+const organization = [
+  { to: "/organization", label: "Overview", icon: Home },
+  { to: "/surveys", label: "Surveys & follow-up", icon: ClipboardList },
+  { to: "/organization/activities", label: "Activities", icon: CalendarDays },
+  { to: "/organization/communications", label: "Communications", icon: MessageSquare },
+  { to: "/organization/resources", label: "Resource library", icon: BookOpen },
+  { to: "/organization/reports", label: "Council reports", icon: CircleGauge },
+  { to: "/organization/settings", label: "People & settings", icon: Settings },
+];
+const householdMore = [
+  { to: "/family-emergency-plan", label: "Emergency contacts & plan" }, { to: "/food", label: "Food calculator" },
+  { to: "/water", label: "Water calculator" }, { to: "/kit", label: "Kit planner" },
+  { to: "/report", label: "Print household plan" }, { to: "/guided", label: "Step-by-step setup" },
+];
+export default function Navbar() {
+  const { pathname } = useLocation(); const navigate = useNavigate();
+  const { organizations, organization: active, selectOrganization } = useWorkspace();
+  const orgMode = isOrganizationPath(pathname);
+  const links = orgMode ? organization : household;
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [pathname]);
+  const switcher = <label className="block"><span className="mb-1 block px-1 text-xs font-semibold text-stone-600">Workspace</span><select aria-label="Workspace" className="min-h-12 w-full min-w-0 rounded-xl border bg-white px-3 text-sm font-semibold" value={orgMode ? active?.id || "" : "household"} onChange={event => {
+    if (event.target.value === "manage") navigate("/workspaces");
+    else if (event.target.value === "household") navigate("/today");
+    else { selectOrganization(event.target.value); navigate("/organization"); }
+  }}><option value="household">My household</option>{organizations.map(org => <option key={org.id} value={org.id}>{org.name}</option>)}<option value="manage">Manage workspaces…</option></select></label>;
+  const navigation = <><p className="mb-3 px-3 text-xs font-bold uppercase tracking-wider text-stone-500">{orgMode ? "Organization Tools" : "My household"}</p>{links.map(item => <NavLink end={item.to === "/organization"} key={item.to} to={item.to} className={({ isActive }) => `mb-1 flex min-h-12 items-center gap-3 rounded-xl px-3 font-semibold ${isActive ? "bg-white text-primary shadow-sm" : "text-stone-600 hover:bg-white/60"}`}><item.icon className="h-5 w-5 shrink-0" />{item.label}</NavLink>)}{!orgMode && <details className="mt-4 px-3"><summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">More household tools</summary>{householdMore.map(item => <Link className="block py-3 text-sm text-stone-600" key={item.to} to={item.to}>{item.label}</Link>)}</details>}</>;
+  return <>
+    <a className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:p-4" href="#main-content">Skip to content</a>
+    <aside className="app-sidebar fixed inset-y-0 left-0 z-50 hidden w-[17rem] flex-col border-r border-stone-300 bg-[#e8e9eb] p-4 lg:flex print:hidden">
+      <Link to="/today" className="mb-5 flex min-h-12 items-center gap-3 text-xl font-extrabold"><Compass className="h-10 w-10 rounded-xl bg-stone-900 p-2 text-white" />RelianceHQ</Link>
+      {organizations.length > 0 && switcher}<nav aria-label="Primary" className="mt-6 min-h-0 flex-1 overflow-y-auto">{navigation}</nav>
+      <div className="mt-4 border-t border-stone-300 pt-4"><UserProfile variant="sidebar" /></div>
+    </aside>
+    <header className="fixed inset-x-0 top-0 z-50 border-b bg-white/95 px-4 backdrop-blur lg:hidden print:hidden"><div className="flex h-16 items-center justify-between gap-2"><Link to="/today" className="flex items-center gap-2 font-extrabold"><Compass className="h-6 w-6" />RelianceHQ</Link><div className="flex items-center gap-2"><UserProfile /><button aria-label={open ? "Close navigation" : "Open navigation"} aria-expanded={open} onClick={() => setOpen(!open)} className="grid h-12 w-12 place-items-center rounded-xl border">{open ? <X /> : <Menu />}</button></div></div></header>
+    {open && <div className="fixed inset-x-0 bottom-16 top-16 z-40 overflow-y-auto bg-[#eef0f3] p-5 lg:hidden print:hidden">{organizations.length > 0 && switcher}<nav className="mt-6" aria-label="Expanded mobile navigation">{navigation}</nav><Link to="/workspaces" className="mt-4 block p-3 font-semibold">Workspaces & accessibility</Link></div>}
+    <nav aria-label="Primary mobile navigation" className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 border-t bg-white px-1 pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden">{links.slice(0, 4).map(item => <Link key={item.to} to={item.to} aria-current={pathname === item.to ? "page" : undefined} className={`flex min-h-16 flex-col items-center justify-center gap-1 px-1 text-center text-[0.63rem] font-bold ${pathname === item.to ? "text-primary" : "text-stone-600"}`}><item.icon className="h-5 w-5" />{item.label === "Surveys & follow-up" ? "Surveys" : item.label}</Link>)}<button aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-bold"><Ellipsis className="h-5 w-5" />More</button></nav>
+    {!orgMode && <AutosaveStatus />}
+  </>;
 }
-
-const NavLink = ({ to, icon, label, isScrolled }: NavLinkProps) => (
-  <Link
-    to={to}
-    className={`flex items-center space-x-2 py-2 px-4 rounded-md transition-colors hover:bg-gray-100 ${
-      isScrolled ? "text-gray-900" : "text-gray-900"
-    }`}
-  >
-    {icon}
-    <span>{label}</span>
-  </Link>
-);
-
-// Custom NavigationMenu with right-aligned viewport for the Resources dropdown
-const NavigationMenuWithRightViewport = React.forwardRef<
-  React.ElementRef<typeof NavigationMenuPrimitive.Root>,
-  React.ComponentPropsWithoutRef<typeof NavigationMenuPrimitive.Root>
->(({ className, children, ...props }, ref) => (
-  <NavigationMenuPrimitive.Root
-    ref={ref}
-    className={cn(
-      "relative z-10 flex max-w-max flex-1 items-center justify-center",
-      className
-    )}
-    {...props}
-  >
-    {children}
-    <div className="absolute right-0 top-full flex justify-end">
-      <NavigationMenuPrimitive.Viewport
-        className={cn(
-          "origin-top-right relative mt-1.5 h-[var(--radix-navigation-menu-viewport-height)] w-full overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-lg data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-90 md:w-[var(--radix-navigation-menu-viewport-width)]"
-        )}
-      />
-    </div>
-  </NavigationMenuPrimitive.Root>
-));
-NavigationMenuWithRightViewport.displayName = "NavigationMenuWithRightViewport";
-
-const Navbar = () => {
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
-    };
-
-    window.addEventListener("scroll", handleScroll);
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-    };
-  }, []);
-
-  const toggleMobileMenu = () => {
-    setMobileMenuOpen(!mobileMenuOpen);
-  };
-
-  const ListItem = React.forwardRef<
-    React.ElementRef<"a">,
-    React.ComponentPropsWithoutRef<"a">
-  >(({ className, title, children, ...props }, ref) => {
-    return (
-      <li>
-        <NavigationMenuLink asChild>
-          <a
-            ref={ref}
-            className={cn(
-              "block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground",
-              className
-            )}
-            {...props}
-          >
-            <div className="text-sm font-medium leading-none">{title}</div>
-            <p className="line-clamp-2 text-sm leading-snug text-muted-foreground">
-              {children}
-            </p>
-          </a>
-        </NavigationMenuLink>
-      </li>
-    );
-  });
-  ListItem.displayName = "ListItem";
-
-  return (
-    <div 
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        isScrolled ? "bg-white shadow-sm" : "bg-transparent"
-      }`}
-    >
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between py-4">
-          {/* Logo & Brand */}
-          <Link to="/" className="flex items-center">
-            <span 
-              className={`font-bold text-xl transition-colors ${
-                isScrolled ? "text-gray-900" : "text-gray-900"
-              }`}
-            >
-              Reliance<span className="text-sky-600">HQ</span>
-            </span>
-          </Link>
-
-          {/* Navigation Links - Desktop */}
-          <nav className="hidden md:flex items-center space-x-1">
-            {/* Prepare Your Home Dropdown Menu */}
-            <NavigationMenu>
-              <NavigationMenuList>
-                <NavigationMenuItem>
-                  <NavigationMenuTrigger className="bg-transparent hover:bg-gray-100">
-                    <div className="flex items-center">
-                      <Home size={18} className="mr-2" />
-                      <span>Prepare Your Home</span>
-                    </div>
-                  </NavigationMenuTrigger>
-                  <NavigationMenuContent className="absolute left-0 min-w-[400px]">
-                    <ul className="grid w-[400px] gap-2 p-4">
-                      <Link to="/kit" className="group">
-                        <ListItem title="72-Hour Kits">
-                          <div className="flex items-center">
-                            <Box size={16} className="mr-2 text-sky-600" />
-                            <span>Essential supplies for immediate emergency response</span>
-                          </div>
-                        </ListItem>
-                      </Link>
-                      <Link to="/food" className="group">
-                        <ListItem title="Food Storage">
-                          <div className="flex items-center">
-                            <Utensils size={16} className="mr-2 text-sky-600" />
-                            <span>Long-term food preparation and storage strategies</span>
-                          </div>
-                        </ListItem>
-                      </Link>
-                    </ul>
-                  </NavigationMenuContent>
-                </NavigationMenuItem>
-                <NavigationMenuItem>
-                  <NavLink to="/report" icon={<FileText size={18} />} label="Readiness Report" isScrolled={isScrolled} />
-                </NavigationMenuItem>
-              </NavigationMenuList>
-            </NavigationMenu>
-
-            {/* Resources Dropdown Menu with Right-Aligned Viewport */}
-            <NavigationMenuWithRightViewport>
-              <NavigationMenuList>
-                <NavigationMenuItem>
-                  <NavigationMenuTrigger className="bg-transparent hover:bg-gray-100">
-                    <div className="flex items-center">
-                      <ExternalLink size={18} className="mr-2" />
-                      <span>Resources</span>
-                    </div>
-                  </NavigationMenuTrigger>
-                  <NavigationMenuContent className="min-w-[400px]">
-                    <ul className="grid w-[400px] gap-2 p-4">
-                      <Link to="/seedbank" className="group">
-                        <ListItem title="Seed Bank">
-                          <div className="flex items-center">
-                            <Box size={16} className="mr-2 text-sky-600" />
-                            <span>Long-term preparedness with heirloom seeds</span>
-                          </div>
-                        </ListItem>
-                      </Link>
-                      <Link to="/water" className="group">
-                        <ListItem title="Water Storage">
-                          <div className="flex items-center">
-                            <Droplets size={16} className="mr-2 text-sky-600" />
-                            <span>Water storage and purification methods</span>
-                          </div>
-                        </ListItem>
-                      </Link>
-                      <Link to="/family-emergency-plan" className="group">
-                        <ListItem title="Family Emergency Plan">
-                          <div className="flex items-center">
-                            <BookOpen size={16} className="mr-2 text-sky-600" />
-                            <span>Create and maintain a household emergency plan</span>
-                          </div>
-                        </ListItem>
-                      </Link>
-                      <Link to="/resources" className="group">
-                        <ListItem title="Trusted Preparedness Resources">
-                          <div className="flex items-center">
-                            <ExternalLink size={16} className="mr-2 text-sky-600" />
-                            <span>Carefully selected links for your family's emergency planning</span>
-                          </div>
-                        </ListItem>
-                      </Link>
-                    </ul>
-                  </NavigationMenuContent>
-                </NavigationMenuItem>
-              </NavigationMenuList>
-            </NavigationMenuWithRightViewport>
-          </nav>
-
-          {/* User Profile / Login Button */}
-          <div className="flex items-center ml-4">
-            <UserProfile />
-          </div>
-
-          {/* Mobile Menu Button */}
-          <button
-            className="md:hidden p-2 rounded-md focus:outline-none"
-            onClick={toggleMobileMenu}
-            aria-label="Toggle menu"
-          >
-            {mobileMenuOpen ? (
-              <X className={`h-6 w-6 ${isScrolled ? 'text-gray-900' : 'text-gray-900'}`} />
-            ) : (
-              <Menu className={`h-6 w-6 ${isScrolled ? 'text-gray-900' : 'text-gray-900'}`} />
-            )}
-          </button>
-        </div>
-      </div>
-
-      {/* Mobile Menu */}
-      <div
-        className={`md:hidden ${
-          mobileMenuOpen ? "max-h-screen" : "max-h-0"
-        } bg-white overflow-hidden transition-all duration-300 shadow-sm`}
-      >
-        <div className="container mx-auto px-4 py-2 space-y-1">
-          {/* Home Preparation Section with Dropdown */}
-          <div className="py-2 px-4 text-gray-900">
-            <div className="flex items-center space-x-2">
-              <Home size={18} />
-              <span className="font-medium">Prepare Your Home</span>
-            </div>
-            <div className="ml-6 mt-2 space-y-2 border-l-2 border-gray-100 pl-2">
-              <Link to="/kit" className="block py-2 px-2 text-gray-700 hover:bg-gray-100 rounded-md">
-                <div className="flex items-center space-x-2">
-                  <Box size={16} />
-                  <span>72-Hour Kits</span>
-                </div>
-              </Link>
-              <Link to="/food" className="block py-2 px-2 text-gray-700 hover:bg-gray-100 rounded-md">
-                <div className="flex items-center space-x-2">
-                  <Utensils size={16} />
-                  <span>Food Storage</span>
-                </div>
-              </Link>
-            </div>
-          </div>
-
-          <Link to="/report" className="block py-2 px-4 text-gray-900 hover:bg-gray-100 rounded-md">
-            <div className="flex items-center space-x-2">
-              <FileText size={18} />
-              <span>Readiness Report</span>
-            </div>
-          </Link>
-
-          {/* Resources Section with Dropdown */}
-          <div className="py-2 px-4 text-gray-900">
-            <div className="flex items-center space-x-2">
-              <ExternalLink size={18} />
-              <span className="font-medium">Resources</span>
-            </div>
-            <div className="ml-6 mt-2 space-y-2 border-l-2 border-gray-100 pl-2">
-              <Link to="/seedbank" className="block py-2 px-2 text-gray-700 hover:bg-gray-100 rounded-md">
-                <div className="flex items-center space-x-2">
-                  <Box size={16} />
-                  <span>Seed Bank</span>
-                </div>
-              </Link>
-              <Link to="/water" className="block py-2 px-2 text-gray-700 hover:bg-gray-100 rounded-md">
-                <div className="flex items-center space-x-2">
-                  <Droplets size={16} />
-                  <span>Water Storage</span>
-                </div>
-              </Link>
-              <Link to="/family-emergency-plan" className="block py-2 px-2 text-gray-700 hover:bg-gray-100 rounded-md">
-                <div className="flex items-center space-x-2">
-                  <BookOpen size={16} />
-                  <span>Family Emergency Plan</span>
-                </div>
-              </Link>
-              <Link to="/resources" className="block py-2 px-2 text-gray-700 hover:bg-gray-100 rounded-md">
-                <div className="flex items-center space-x-2">
-                  <ExternalLink size={16} />
-                  <span>Trusted Preparedness Resources</span>
-                </div>
-              </Link>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-export default Navbar;

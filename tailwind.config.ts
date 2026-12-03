@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import tailwindcssAnimate from "tailwindcss-animate";
 
 export default {
 	darkMode: ["class"],
@@ -18,7 +19,14 @@ export default {
 			}
 		},
 		extend: {
+			fontFamily: {
+				sans: ['Manrope', 'sans-serif'],
+				display: ['Manrope', 'sans-serif'],
+			},
 			colors: {
+				emerald: { 50: '#f7f8f9', 100: '#eef0f2', 200: '#dfe2e6', 300: '#c6cbd2', 400: '#9ba3ad', 500: '#717b88', 600: '#56606d', 700: '#444c57', 800: '#333942', 900: '#252a31', 950: '#171a1f' },
+				amber: { 50: '#fff7f3', 100: '#ffebe1', 200: '#ffd7c5', 300: '#f8b99d', 400: '#eb8c62', 500: '#d96c42', 600: '#c05732', 700: '#a2462c', 800: '#823b2a', 900: '#693327', 950: '#391812' },
+				stone: { 50: '#f8f9fa', 100: '#f0f2f4', 200: '#e1e4e8', 300: '#cdd2d8', 400: '#9aa2ad', 500: '#6f7884', 600: '#555e69', 700: '#414852', 800: '#2c3138', 900: '#20242a', 950: '#13161a' },
 				border: 'hsl(var(--border))',
 				input: 'hsl(var(--input))',
 				ring: 'hsl(var(--ring))',
@@ -92,5 +100,5 @@ export default {
 			}
 		}
 	},
-	plugins: [require("tailwindcss-animate")],
+	plugins: [tailwindcssAnimate],
 } satisfies Config;

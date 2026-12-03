@@ -26,22 +26,22 @@ export const waterMethods = [
 export const purificationMethods = [
   {
     title: "Boiling",
-    description: "Bring water to a rolling boil for at least 1 minute (3 minutes at elevations above 6,500 feet).",
-    effectiveness: "Kills bacteria, viruses, and parasites, but doesn't remove chemicals or sediment."
+    description: "Bring clear water to a rolling boil for 1 minute (3 minutes above 6,500 feet), then cool it safely.",
+    effectiveness: "Kills disease-causing organisms but does not make chemically contaminated water safe."
   },
   {
     title: "Chemical Treatment",
-    description: "Water purification tablets or unscented household bleach (6 drops per gallon).",
-    effectiveness: "Kills most pathogens but may not be effective against some parasites."
+    description: "Follow a water-disinfection product label or current CDC/EPA instructions. For regular, unscented 5%–9% household bleach, CDC guidance uses 8 drops per gallon of clear water and a 30-minute wait.",
+    effectiveness: "Concentration, cloudiness, temperature, and the contaminant matter. Disinfection does not remove fuels, toxic chemicals, or radioactive material."
   },
   {
     title: "Filtration",
     description: "Commercial water filters designed for emergency use.",
-    effectiveness: "Removes most contaminants, effectiveness varies by filter type and quality."
+    effectiveness: "Capabilities vary. Many portable filters do not remove viruses or chemicals; verify the product’s claims and use added disinfection when guidance calls for it."
   },
   {
     title: "Distillation",
     description: "Collecting water vapor from boiling water.",
-    effectiveness: "Removes most contaminants including heavy metals and salt."
+    effectiveness: "Can remove many contaminants but not every volatile chemical; use an approved safe source whenever possible."
   }
 ];

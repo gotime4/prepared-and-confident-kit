@@ -1,158 +1,165 @@
-
-import { Link } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { useState, useEffect } from "react";
-import { Box, Utensils, Droplets } from "lucide-react";
+import { Link, Navigate } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
+import { useWorkspace } from "@/contexts/WorkspaceContext";
+import {
+  ArrowRight,
+  BookOpen,
+  Check,
+  Compass,
+  Droplets,
+  HeartHandshake,
+  LockKeyhole,
+  Newspaper,
+  PackageCheck,
+  ShieldCheck,
+  Sparkles,
+  Users,
+} from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { Button } from "@/components/ui/button";
+import { useSupply } from "@/contexts/SupplyContext";
+import { CAPABILITY_SCORE_LABELS, PREPAREDNESS_CAPABILITIES, planningDaysLabel } from "@/data/readinessData";
 
 const Index = () => {
-  const [isVisible, setIsVisible] = useState(false);
+  const { isAuthenticated } = useAuth();
+  const workspace = useWorkspace();
+  const { preparednessData } = useSupply();
+  const profile = preparednessData.householdProfile;
+  const people = Math.max(1, profile.adults + profile.children + profile.infants);
+  const goals = preparednessData.selfRelianceGoals.filter(goal => !goal.completed).length;
+  const readiness = preparednessData.readinessProfile;
+  const nextCapabilities = [...PREPAREDNESS_CAPABILITIES]
+    .sort((a, b) => readiness.capabilityScores[a.id] - readiness.capabilityScores[b.id])
+    .slice(0, 3);
 
-  useEffect(() => {
-    setIsVisible(true);
-  }, []);
-
+  if (isAuthenticated) return workspace.loading ? <p className="p-8">Opening your workspace…</p> : <Navigate to={workspace.preferences.intent === "organization" && workspace.organization ? "/organization" : "/today"} replace />;
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen overflow-hidden">
       <Navbar />
-
-      {/* Hero Section */}
-      <div className="relative pt-16 md:pt-20 lg:pt-24">
-        <div className="absolute inset-0 hero-gradient" />
-        <div className="relative min-h-[90vh] flex items-center">
-          <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-24 md:py-32 lg:py-40">
-            <div className="max-w-3xl">
-              <h1 
-                className={`text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 opacity-0 ${isVisible ? 'animate-fade-in' : ''}`}
-              >
-                Be Ready. <br />Be Confident.
+      <main id="main-content">
+        <section className="relative pt-[4.75rem]">
+          <div className="page-wrap grid items-center gap-10 py-7 sm:py-12 lg:min-h-[700px] lg:grid-cols-[1.08fr_.92fr] lg:py-16">
+            <div className="relative z-10 animate-rise-in">
+              <p className="eyebrow">Preparedness for real life</p>
+              <h1 className="mt-4 max-w-3xl font-display text-[2.75rem] font-semibold leading-[1.02] text-emerald-950 sm:text-6xl lg:text-[5.25rem]">
+                More ready.<br />Less overwhelmed.
               </h1>
-              <p 
-                className={`mt-6 text-lg md:text-xl text-gray-700 max-w-md opacity-0 ${isVisible ? 'animate-fade-in stagger-1' : ''}`}
-              >
-                Master your family's self-reliance with beautifully simple tools, lists, and guides.
+              <p className="mt-7 max-w-2xl text-lg leading-8 text-emerald-950/68 sm:text-xl">
+                Turn household risks, needs, supplies, skills, and practice into one private plan that always shows the next useful step.
               </p>
-              <div className={`mt-10 opacity-0 ${isVisible ? 'animate-fade-in stagger-2' : ''}`}>
-                <Link to="/kit">
-                  <Button className="rounded-full px-6 py-6 text-base bg-gray-900 hover:bg-gray-800 text-white">
-                    Get Started
-                  </Button>
-                </Link>
+              <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+                <Button asChild size="lg" className="rounded-full px-6 shadow-lg shadow-emerald-950/10">
+                  <Link to="/readiness">Build my readiness plan <ArrowRight className="ml-2 h-4 w-4" /></Link>
+                </Button>
+                <Button asChild size="lg" variant="outline" className="rounded-full border-stone-300 bg-white/60 px-6">
+                  <Link to="/learn">Explore the learning hub</Link>
+                </Button>
+              </div>
+              <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-sm text-emerald-950/58">
+                <span className="inline-flex items-center gap-2"><LockKeyhole className="h-4 w-4" />Private by default</span>
+                <span className="inline-flex items-center gap-2"><ShieldCheck className="h-4 w-4" />Sources explained</span>
+                <span className="inline-flex items-center gap-2"><Sparkles className="h-4 w-4" />Useful every month</span>
+              </div>
+            </div>
+
+            <div className="relative mx-auto w-full max-w-xl lg:mx-0">
+              <div className="absolute -inset-14 -z-10 rounded-full bg-amber-200/25 blur-3xl" />
+              <div className="field-card paper-grid relative overflow-hidden p-5 sm:p-7">
+                <div className="flex items-start justify-between gap-5 border-b border-stone-200 pb-5">
+                  <div>
+                    <p className="eyebrow">Household field notes</p>
+                    <h2 className="mt-2 font-display text-3xl font-semibold text-emerald-950">Your next useful steps</h2>
+                  </div>
+                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-emerald-950 text-white"><Compass className="h-5 w-5" /></span>
+                </div>
+                <div className="space-y-3 py-5">
+                  {nextCapabilities.map((capability, index) => (
+                    <div key={capability.id} className="flex items-center gap-3 rounded-xl border border-stone-200 bg-[#fffdf8]/90 p-3.5">
+                      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold ${index === 0 ? "bg-amber-200 text-amber-950" : "bg-emerald-100 text-emerald-900"}`}>{index + 1}</span>
+                      <div className="min-w-0 flex-1"><p className="font-semibold leading-5 text-emerald-950">{capability.firstAction}</p><p className="mt-1 text-xs text-stone-500">{capability.shortTitle}</p></div>
+                      <span className="hidden text-xs font-semibold text-stone-500 sm:block">{CAPABILITY_SCORE_LABELS[readiness.capabilityScores[capability.id]]}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className="grid grid-cols-3 gap-3 border-t border-stone-200 pt-5 text-center">
+                  <Stat value={`${people}`} label={people === 1 ? "person" : "people"} />
+                  <Stat value={planningDaysLabel(readiness.targetDays)} label="target" />
+                  <Stat value={`${goals}`} label="active goals" />
+                </div>
+              </div>
+              <div className="absolute -bottom-7 -left-5 hidden rotate-[-3deg] rounded-xl border border-amber-200 bg-[#fff6dd] px-5 py-3 shadow-lg sm:block">
+                <p className="text-xs font-bold uppercase tracking-wider text-amber-900">A calm plan beats a perfect plan</p>
               </div>
             </div>
           </div>
-        </div>
-      </div>
+        </section>
 
-      {/* Features Section */}
-      <section className="py-16 md:py-24 bg-white">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-semibold text-gray-900">
-              Essential Preparedness Resources
-            </h2>
-            <p className="mt-4 text-lg text-gray-600 max-w-2xl mx-auto">
-              Explore our comprehensive guides designed to help you prepare for any situation.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {/* 72-Hour Kit Card */}
-            <Link to="/kit" className="group">
-              <div className="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-all h-full">
-                <div className="p-6 md:p-8">
-                  <div className="w-12 h-12 bg-blue-50 rounded-full flex items-center justify-center mb-6">
-                    <Box className="h-6 w-6 text-blue-600" />
-                  </div>
-                  <h3 className="text-xl font-medium text-gray-900 mb-2">72-Hour Kits</h3>
-                  <p className="text-gray-600">
-                    Everything you need to survive the first critical hours of an emergency.
-                  </p>
-                </div>
-                <div className="px-6 pb-6 md:px-8 md:pb-8">
-                  <span className="text-blue-600 font-medium inline-flex items-center group-hover:underline">
-                    Learn more
-                    <svg className="ml-1 w-4 h-4 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                    </svg>
-                  </span>
-                </div>
+        <section className="bg-emerald-950 py-20 text-[#f8f1e3]">
+          <div className="page-wrap">
+            <div className="grid gap-12 lg:grid-cols-[.78fr_1.22fr]">
+              <div>
+                <p className="eyebrow !text-amber-300">One system, three jobs</p>
+                <h2 className="mt-4 font-display text-4xl font-semibold leading-tight sm:text-5xl">Preparedness is more than a pile of supplies.</h2>
+                <p className="mt-5 max-w-lg leading-7 text-emerald-100/68">RelianceHQ separates private household work from public learning and community coordination, so each can be useful without crossing personal boundaries.</p>
               </div>
-            </Link>
-
-            {/* Food Storage Card */}
-            <Link to="/food" className="group">
-              <div className="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-all h-full">
-                <div className="p-6 md:p-8">
-                  <div className="w-12 h-12 bg-amber-50 rounded-full flex items-center justify-center mb-6">
-                    <Utensils className="h-6 w-6 text-amber-600" />
-                  </div>
-                  <h3 className="text-xl font-medium text-gray-900 mb-2">Food Storage</h3>
-                  <p className="text-gray-600">
-                    Long-term food storage strategies and recommended supplies for your family.
-                  </p>
-                </div>
-                <div className="px-6 pb-6 md:px-8 md:pb-8">
-                  <span className="text-amber-600 font-medium inline-flex items-center group-hover:underline">
-                    Learn more
-                    <svg className="ml-1 w-4 h-4 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                    </svg>
-                  </span>
-                </div>
+              <div className="grid gap-4 md:grid-cols-3">
+                <ModeCard icon={PackageCheck} number="01" title="My household" text="Assess risks, measure capacity, practice systems, and always know what comes next." to="/readiness" />
+                <ModeCard icon={BookOpen} number="02" title="Learn & prepare" text="Use practical guides, official sources, courses, and calculators." to="/learn" />
+                <ModeCard icon={Users} number="03" title="Community toolkit" text="Build newsletters, activities, and a verified resource directory." to="/specialist" />
               </div>
-            </Link>
-
-            {/* Water Storage Card */}
-            <Link to="/water" className="group">
-              <div className="bg-white rounded-lg border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-all h-full">
-                <div className="p-6 md:p-8">
-                  <div className="w-12 h-12 bg-sky-50 rounded-full flex items-center justify-center mb-6">
-                    <Droplets className="h-6 w-6 text-sky-600" />
-                  </div>
-                  <h3 className="text-xl font-medium text-gray-900 mb-2">Water Storage</h3>
-                  <p className="text-gray-600">
-                    Essential information on safely storing and purifying water for emergencies.
-                  </p>
-                </div>
-                <div className="px-6 pb-6 md:px-8 md:pb-8">
-                  <span className="text-sky-600 font-medium inline-flex items-center group-hover:underline">
-                    Learn more
-                    <svg className="ml-1 w-4 h-4 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                    </svg>
-                  </span>
-                </div>
-              </div>
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Testimonial */}
-      <section className="py-16 md:py-24 section-gradient">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl mx-auto text-center">
-            <svg className="h-10 w-10 text-gray-400 mx-auto mb-4" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.151c-2.433.917-3.996 3.638-3.996 5.849h3.983v10h-9.983z" />
-            </svg>
-            <p className="text-xl md:text-2xl font-medium text-gray-800">
-              "This guide has completely transformed how our family approaches emergency preparedness. 
-              Instead of feeling anxious, we now feel confident that we're ready for whatever comes our way."
-            </p>
-            <div className="mt-6">
-              <span className="text-base font-semibold text-gray-900">Sarah Johnson</span>
-              <span className="mx-2 text-gray-400">|</span>
-              <span className="text-gray-500">Mother of three, Utah</span>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
+        <section className="py-20 sm:py-28">
+          <div className="page-wrap">
+            <div className="mx-auto max-w-3xl text-center">
+              <p className="eyebrow">Built for ongoing progress</p>
+              <h2 className="mt-4 font-display text-4xl font-semibold text-emerald-950 sm:text-5xl">A monthly practice, not a one-time checklist.</h2>
+              <p className="mt-5 text-lg leading-8 text-emerald-950/62">Start small, see what matters next, and keep the plan current as your household changes.</p>
+            </div>
+            <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              <Feature icon={Droplets} title="Capability calculations" text="Water, food energy, sanitation, medication, cooking fuel, and critical backup power." />
+              <Feature icon={Check} title="Plans that prove themselves" text="Schedule drills, record capacity, rotate supplies, and revise what does not work." />
+              <Feature icon={HeartHandshake} title="Whole-person resilience" text="Preparedness, finances, work, education, well-being, and service." />
+              <Feature icon={Newspaper} title="Specialist studio" text="Create useful communication without collecting private member details." />
+            </div>
+          </div>
+        </section>
+
+        <section className="pb-20 sm:pb-28">
+          <div className="page-wrap">
+            <div className="relative overflow-hidden rounded-[2rem] bg-[#e9d7b9] px-6 py-12 sm:px-12 lg:px-16 lg:py-16">
+              <div className="absolute inset-0 paper-grid opacity-40" />
+              <div className="relative grid gap-8 lg:grid-cols-[1fr_auto] lg:items-center">
+                <div>
+                  <p className="eyebrow">For ward and community specialists</p>
+                  <h2 className="mt-3 max-w-3xl font-display text-4xl font-semibold text-emerald-950 sm:text-5xl">Turn a calling into a sustainable monthly rhythm.</h2>
+                  <p className="mt-5 max-w-2xl leading-7 text-emerald-950/68">Discover trustworthy resources, prepare a polished newsletter, run an activity, and report only privacy-safe operational information.</p>
+                </div>
+                <Button asChild size="lg" className="rounded-full px-6"><Link to="/specialist">Open the community toolkit <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
       <Footer />
     </div>
   );
 };
+
+const Stat = ({ value, label }: { value: string; label: string }) => <div><p className="font-display text-2xl font-semibold text-emerald-950">{value}</p><p className="text-[0.7rem] font-semibold uppercase tracking-wider text-stone-500">{label}</p></div>;
+
+const ModeCard = ({ icon: Icon, number, title, text, to }: { icon: typeof PackageCheck; number: string; title: string; text: string; to: string }) => (
+  <Link to={to} className="group rounded-2xl border border-emerald-800 bg-emerald-900/55 p-5 transition hover:-translate-y-1 hover:bg-emerald-900">
+    <div className="flex items-center justify-between"><Icon className="h-5 w-5 text-amber-300" /><span className="text-xs font-bold text-emerald-200/50">{number}</span></div>
+    <h3 className="mt-8 text-lg font-bold">{title}</h3><p className="mt-2 text-sm leading-6 text-emerald-100/65">{text}</p><ArrowRight className="mt-5 h-4 w-4 transition group-hover:translate-x-1" />
+  </Link>
+);
+
+const Feature = ({ icon: Icon, title, text }: { icon: typeof Droplets; title: string; text: string }) => (
+  <div className="field-card p-6"><span className="grid h-11 w-11 place-items-center rounded-xl bg-emerald-100 text-emerald-900"><Icon className="h-5 w-5" /></span><h3 className="mt-6 text-lg font-bold text-emerald-950">{title}</h3><p className="mt-2 text-sm leading-6 text-emerald-950/60">{text}</p></div>
+);
 
 export default Index;

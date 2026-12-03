@@ -5,7 +5,10 @@ compatibility_date = "2023-05-18"
 pages_build_output_dir = "dist"
 
 [vars]
-# Add your environment variables here
+# Set this to the Web application client ID from Google Cloud.
+GOOGLE_CLIENT_ID = "187089810716-j4l21nb594oohsjcpt4shotca4e5e5kn.apps.googleusercontent.com"
+# Optional comma-separated list of additional production origins.
+ALLOWED_ORIGINS = "https://prepared-and-confident-kit.pages.dev,https://reliancehq.com"
 
 [[d1_databases]]
 binding = "DB"

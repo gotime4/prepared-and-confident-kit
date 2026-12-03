@@ -1,18 +1,30 @@
 // API utilities for data fetching and storage
+import type { PreparednessData, SupplyItem } from '@/contexts/SupplyContext';
 
-const API_URL = 'https://auth-worker.petersenrj.workers.dev/api';
+const API_URL =
+  import.meta.env.VITE_API_URL ||
+  'https://auth-worker.petersenrj.workers.dev/api';
 
 export interface ApiResponse {
-  kit?: any[];
-  storage?: any[];
-  report?: any;
-  [key: string]: any;
+  kit?: SupplyItem[];
+  storage?: SupplyItem[];
+  preparedness?: PreparednessData;
+  report?: unknown;
+  peopleCount?: number;
+  kitPeopleCount?: number;
+  user?: {
+    id: string;
+    email: string;
+    name: string;
+    avatarUrl?: string | null;
+  };
 }
 
 export interface SaveUserDataPayload {
-  kit: any[];
-  storage: any[];
-  report: any;
+  kit: SupplyItem[];
+  storage: SupplyItem[];
+  preparedness: PreparednessData;
+  report: unknown;
   peopleCount?: number;
   kitPeopleCount?: number;
 }
@@ -20,8 +32,6 @@ export interface SaveUserDataPayload {
 // Function to fetch all user data
 export const fetchUserData = async (authToken: string): Promise<ApiResponse> => {
   try {
-    console.log('Fetching data from API with token:', authToken.substring(0, 10) + '...');
-    
     const response = await fetch(`${API_URL}/data`, {
       method: 'GET',
       headers: {
@@ -38,12 +48,6 @@ export const fetchUserData = async (authToken: string): Promise<ApiResponse> => 
     }
 
     const data = await response.json();
-    console.log('Data fetched successfully. Response contains:', 
-      Object.keys(data).join(', '), 
-      'Has kit:', !!data.kit, 
-      'Has storage:', !!data.storage
-    );
-    
     // Return the data with default empty arrays if kit/storage are missing
     return {
       ...data,
@@ -53,8 +57,7 @@ export const fetchUserData = async (authToken: string): Promise<ApiResponse> => 
     };
   } catch (error) {
     console.error('Error fetching data:', error);
-    // Return empty data structure on error
-    return { kit: [], storage: [], report: null };
+    throw error; // Never turn a failed read into an empty household that can be saved over real data.
   }
 };
 
@@ -64,15 +67,12 @@ export const saveUserData = async (
   data: SaveUserDataPayload
 ): Promise<boolean> => {
   try {
-    console.log('Saving data to API...');
-    
     // Add timestamp to help see when data was updated
     const dataToSave = {
       ...data,
       lastUpdated: new Date().toISOString()
     };
     
-    console.log('Making fetch request to API_URL:', API_URL);
     const response = await fetch(`${API_URL}/data`, {
       method: 'POST',
       headers: {
@@ -87,8 +87,7 @@ export const saveUserData = async (
       throw new Error(`Failed to save data: ${response.status}`);
     }
 
-    const result = await response.json();
-    console.log('Data saved successfully', result);
+    await response.json();
     return true;
   } catch (error) {
     console.error('Error saving data:', error);

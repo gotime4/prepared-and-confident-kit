@@ -1,26 +1,22 @@
 import React from "react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { Sprout } from "lucide-react";
 
 const SeedBank = () => {
   return (
     <div className="bg-[#f9f6f2] min-h-screen flex flex-col">
       <Navbar />
-      <main className="flex-1 flex flex-col items-center">
+      <main id="main-content" className="flex-1 flex flex-col items-center px-4">
         <div className="w-full max-w-3xl mx-auto">
           {/* Hero Image */}
-          <div className="rounded-2xl overflow-hidden mt-20 mb-8 shadow-md">
-            <img
-              src="https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80"
-              alt="Assorted seeds in a bowl"
-              className="w-full h-64 object-cover object-center"
-              style={{ background: '#f9f6f2' }}
-            />
+          <div aria-hidden="true" className="mt-20 mb-8 flex justify-center">
+            <Sprout className="h-16 w-16 rounded-2xl bg-white p-4 text-primary" />
           </div>
           {/* Title & Subtitle */}
           <h1 className="text-4xl md:text-5xl font-extrabold text-gray-900 text-center mb-4">Seed Banks for Long-Term Preparedness</h1>
           <p className="text-lg text-gray-700 text-center mb-10 max-w-2xl mx-auto">
-            Learn how to start and maintain a personal seed bank to ensure food security in any emergency.
+            Explore seed saving as a longer-term skill. Seeds need growing space, water, time, and practice; they do not replace stored food during an outage.
           </p>
           {/* What is a Seed Bank */}
           <div className="bg-amber-50 rounded-xl p-6 flex items-start gap-4 mb-8 shadow-sm border border-amber-100">

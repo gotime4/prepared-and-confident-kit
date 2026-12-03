@@ -1,115 +1,160 @@
-# Welcome to your Lovable project
+# RelianceHQ
 
-## Project info
+RelianceHQ is a private household self-reliance companion. It combines emergency
+supplies, food and water storage, recurring readiness tasks, a family emergency
+plan, eight self-reliance pathways, private action goals, official course
+discovery, and a specialist-maintained local public resource directory.
 
-**URL**: https://lovable.dev/projects/3c93a1eb-f2c0-412f-9796-cfc367eb646d
+The redesigned product is organized into three connected experiences:
 
-## How can I edit this code?
+- **My Household** — calculations, inventories, rotation, shopping, emergency
+  planning, private goals, reports, and monthly actions.
+- **Learn & Prepare** — guided starting points and a sourced resource library.
+- **Community Toolkit** — a newsletter studio, activity builder, curated
+  resource scout, local directory, and printable ward-pilot brief.
 
-There are several ways of editing your application.
+Organization workspaces provide team invitations, shared activities and communication
+drafts, surveys and follow-up, and privacy-conscious reports. Household helpers use
+separate revocable invitations. Nothing is automatically emailed or submitted to
+Church systems. Membership-directory integration is not enabled. The repository
+also includes a fictional ward-pilot demonstration. See `docs/WORKSPACE_RELEASE.md`
+for the current access model, deployment notes, and known limitations.
 
-**Use Lovable**
+## Restore on a replacement computer
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/3c93a1eb-f2c0-412f-9796-cfc367eb646d) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
+Source repository: https://github.com/gotime4/prepared-and-confident-kit
+(Ryan's personal account, not VegaEvents). This repository is public: never commit
+credentials, household records, survey responses, or database exports.
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+git clone https://github.com/gotime4/prepared-and-confident-kit.git
+cd prepared-and-confident-kit
+npm ci
+cp .env.example .env.local
+```
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+Use Node.js 24 LTS for the verified test environment. Set the public Google OAuth
+client ID in `.env.local` (also recorded in `wrangler-auth.toml`). For an isolated
+local API use `VITE_API_URL=/api`; for the existing deployed API use
+`VITE_API_URL=https://auth-worker.petersenrj.workers.dev/api`. Local origins must be
+authorized in Google Cloud and the API's allowed origins. Never put private API
+keys or passwords in `VITE_` variables: those are included in browser builds.
 
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+```sh
+npm run build
+npm test
+npx tsc --noEmit -p tsconfig.app.json
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+To manage the existing deployment, sign in to the correct Cloudflare account with
+`npx wrangler login`. The existing Pages project is `prepared-and-confident-kit`,
+the API Worker is `auth-worker`, and production D1 is `auth-database`; their
+configuration and schema/migrations are in this repository. Credentials stay in
+your Cloudflare/Google accounts or password manager, not GitHub. Do not recreate
+or overwrite the existing database or rerun already-applied migrations as part
+of restoring this checkout.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+**What this backup does not include:** live account data and survey responses are
+in Cloudflare D1, not GitHub. Guest-only progress and unsynced changes are stored in
+the original browser and need a separate export or device backup. Database recovery
+and credential recovery are separate from restoring source code. Ignored local
+environment files and installed dependencies are intentionally not uploaded.
 
-**Use GitHub Codespaces**
+## Local development
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+Requirements:
 
-## What technologies are used for this project?
+- Node.js 24 LTS (the test suite uses `node:sqlite`)
+- A Cloudflare account with Workers and D1
+- A Google Cloud OAuth 2.0 Web application client
 
-This project is built with:
+Install and run the web app:
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+```sh
+npm install
+cp .env.example .env.local
+npm run dev
+```
 
-## How can I deploy this project?
+Run the API worker in a separate terminal:
 
-Simply open [Lovable](https://lovable.dev/projects/3c93a1eb-f2c0-412f-9796-cfc367eb646d) and click on Share -> Publish.
+```sh
+npx wrangler dev --config wrangler-auth.toml
+```
 
-## Can I connect a custom domain to my Lovable project?
+The Vite development server proxies `/api` to the local worker.
 
-Yes, you can!
+## Configure Google sign-in
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+1. In Google Cloud Console, configure the OAuth consent screen.
+2. Create an OAuth 2.0 Client ID with application type **Web application**.
+3. Add these authorized JavaScript origins:
+   - `http://localhost:8080`
+   - `https://reliancehq.com`
+   - Any Cloudflare Pages preview or production origin you intend to use
+4. Put the client ID in `.env.local` as `VITE_GOOGLE_CLIENT_ID`.
+5. Put the same client ID in the Worker configuration as `GOOGLE_CLIENT_ID`.
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/tips-tricks/custom-domain#step-by-step-guide)
+The browser receives a Google ID token. The Worker verifies its signature,
+issuer, audience, expiration, and verified-email claim before creating a local
+session. RelianceHQ never receives the user’s Google password.
 
-# Authentication Worker Setup
+Google setup reference:
+https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid
 
-## Prerequisites
+## Database setup and migration
 
-- Node.js and npm installed
-- Cloudflare account
-- Wrangler CLI installed
+For a new D1 database:
 
-## Setup Instructions
+```sh
+npx wrangler d1 execute auth-database --file=schema.sql
+```
 
-1. Install Wrangler CLI if not already installed:
-   ```bash
-   npm install -g wrangler
-   ```
+For an existing database created by the earlier password-based version:
 
-2. Log in to your Cloudflare account:
-   ```bash
-   wrangler login
-   ```
+```sh
+npx wrangler d1 execute auth-database --file=migrations/0002_google_auth.sql
+```
 
-3. Initialize your project:
-   ```bash
-   wrangler init
-   ```
+The migration retains existing accounts and data. When a user signs in with a
+verified Google account that has the same email, the account is linked to that
+Google identity. The old password login routes are no longer available.
 
-4. Create a D1 database:
-   ```bash
-   wrangler d1 create auth-database
-   ```
+## Production configuration
 
-5. Add the database to your wrangler.toml configuration
+Set production Worker values through Wrangler secrets/variables or the
+Cloudflare dashboard:
 
-6. Set up the database schema:
-   ```bash
-   wrangler d1 execute auth-database --file=schema.sql
-   ```
+- `GOOGLE_CLIENT_ID`
+- `ALLOWED_ORIGINS` — optional comma-separated additional origins
 
-7. Deploy your worker:
-   ```bash
-   wrangler publish
-   ```
+Set these Vite build variables for the web deployment:
+
+- `VITE_GOOGLE_CLIENT_ID`
+- `VITE_API_URL`
+
+## Validation
+
+```sh
+npm run build
+npm test
+npx tsc --noEmit -p tsconfig.app.json
+```
+
+The production build emits a service worker and web app manifest so previously
+loaded app pages and the emergency plan remain available offline.
+
+## Privacy and ward use
+
+RelianceHQ is an independent preparedness tool and is not an official
+application of The Church of Jesus Christ of Latter-day Saints. Household
+inventories and emergency-plan details are private to the household account.
+Do not import ward directories, membership records, confidential notes, or
+member temporal-needs information into the application.
+
+Before any real administrative pilot, review:
+
+- [`docs/WARD_PILOT.md`](docs/WARD_PILOT.md)
+- [`docs/SECURITY_AND_PRIVACY.md`](docs/SECURITY_AND_PRIVACY.md)
+- [`docs/ACCESSIBILITY_AND_LOCALIZATION.md`](docs/ACCESSIBILITY_AND_LOCALIZATION.md)

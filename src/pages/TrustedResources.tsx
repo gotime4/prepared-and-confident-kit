@@ -1,9 +1,11 @@
 import React from "react";
-import { ExternalLink, Package, Utensils, Users, BookOpen } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ExternalLink, Package, Utensils, Users, BookOpen, CircleDollarSign, BriefcaseBusiness, GraduationCap, HeartPulse, HandHeart } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { HoverCard, HoverCardTrigger, HoverCardContent } from "@/components/ui/hover-card";
 import { motion } from "framer-motion";
+import { Button } from "@/components/ui/button";
 
 interface ResourceCardProps {
   icon: React.ReactNode;
@@ -76,21 +78,17 @@ const TrustedResources = () => {
     <div className="min-h-screen flex flex-col">
       <Navbar />
       
-      <main className="flex-grow pt-20">
+      <main id="main-content" className="flex-grow px-4 pt-20">
         {/* Hero Image */}
         <div className="w-full max-w-3xl mx-auto">
-          <div className="rounded-2xl overflow-hidden mt-8 mb-8 shadow-md">
-            <img
-              src="https://images.unsplash.com/photo-1515378791036-0648a3ef77b2?auto=format&fit=crop&w=800&q=80"
-              alt="Stack of books and digital tablet for learning and resources"
-              className="w-full h-64 object-cover object-center"
-              style={{ background: '#eaf6fb' }}
-            />
+          <div aria-hidden="true" className="my-8 flex justify-center">
+            <BookOpen className="h-16 w-16 rounded-2xl bg-white p-4 text-primary" />
           </div>
           {/* Title & Subtitle */}
-          <h1 className="text-4xl md:text-5xl font-extrabold text-gray-900 text-center mb-4">Trusted Preparedness Resources</h1>
+          <h1 className="px-4 text-center text-3xl font-extrabold text-gray-900 sm:text-4xl md:text-5xl">Trusted Self-Reliance Resources</h1>
           <p className="text-lg text-gray-700 text-center mb-10 max-w-2xl mx-auto">
-            Carefully selected expert guides to help you build confidence in your family's emergency preparedness.
+            Official Church materials and trusted public resources across preparedness, finances,
+            employment, education, emotional resilience, nutrition, and household stability.
           </p>
           {/* Info Box */}
           <div className="bg-sky-50 rounded-xl p-6 flex items-start gap-4 mb-8 shadow-sm border border-sky-100">
@@ -100,9 +98,20 @@ const TrustedResources = () => {
             <div>
               <h2 className="font-bold text-lg mb-1 text-gray-900">Why Use Trusted Resources?</h2>
               <p className="text-gray-800 text-base">
-                Relying on expert-vetted guides ensures your family is prepared with accurate, up-to-date information for any emergency.
+                RelianceHQ should help you find the right source, not become the source of every
+                answer. Always verify current eligibility, availability, and professional guidance.
               </p>
             </div>
+          </div>
+          <div className="mb-10 rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-center">
+            <h2 className="font-bold text-emerald-950">Need something nearby?</h2>
+            <p className="mx-auto mt-1 max-w-2xl text-sm text-emerald-900">
+              Build a verified directory of local public programs without recording member
+              referrals, private needs, or outcomes.
+            </p>
+            <Button asChild className="mt-4">
+              <Link to="/local-resources">Open local resource directory</Link>
+            </Button>
           </div>
         </div>
         
@@ -120,6 +129,56 @@ const TrustedResources = () => {
                 description="The official U.S. guide to building a 72-hour emergency kit for disasters and evacuations."
                 iconBgColor="bg-blue-50"
                 iconColor="text-blue-600"
+              />
+
+              <ResourceCard
+                icon={<CircleDollarSign />}
+                title="Personal Finances"
+                source="The Church of Jesus Christ – Personal Finances"
+                url="https://www.churchofjesuschrist.org/life/self-reliance/personal-finances?lang=eng"
+                description="Official course information covering budgeting, debt, protection from hardship, and long-term stewardship."
+                iconBgColor="bg-emerald-50"
+                iconColor="text-emerald-700"
+              />
+
+              <ResourceCard
+                icon={<BriefcaseBusiness />}
+                title="Employment Resources"
+                source="The Church of Jesus Christ – Find a Better Job"
+                url="https://www.churchofjesuschrist.org/self-reliance/course-materials/find-a-better-job?lang=eng"
+                description="Official course materials for job-search strategy, networking, résumés, interviews, and accountable action."
+                iconBgColor="bg-indigo-50"
+                iconColor="text-indigo-700"
+              />
+
+              <ResourceCard
+                icon={<GraduationCap />}
+                title="Education for Better Work"
+                source="The Church of Jesus Christ – Education Resources"
+                url="https://www.churchofjesuschrist.org/life/education/what-education-resources-does-the-church-offer?lang=eng"
+                description="Explore education planning, EnglishConnect, BYU–Pathway Worldwide, and other official education resources."
+                iconBgColor="bg-violet-50"
+                iconColor="text-violet-700"
+              />
+
+              <ResourceCard
+                icon={<HeartPulse />}
+                title="Emotional Resilience"
+                source="The Church of Jesus Christ – Finding Strength in the Lord"
+                url="https://www.churchofjesuschrist.org/life/self-reliance/emotional-resilience?lang=eng"
+                description="Official course information for healthy thinking, stress, relationships, coping skills, and strength in Jesus Christ."
+                iconBgColor="bg-rose-50"
+                iconColor="text-rose-700"
+              />
+
+              <ResourceCard
+                icon={<HandHeart />}
+                title="Community Service"
+                source="JustServe"
+                url="https://www.justserve.org/"
+                description="Find volunteer opportunities and strengthen local relationships through service where JustServe is available."
+                iconBgColor="bg-teal-50"
+                iconColor="text-teal-700"
               />
               
               {/* Long-Term Food Storage Card */}

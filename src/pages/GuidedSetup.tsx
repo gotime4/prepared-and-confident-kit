@@ -1,0 +1,18 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import WorkspacePage from "@/components/WorkspacePage";
+import { useSupply, type ReadinessHorizon } from "@/contexts/SupplyContext";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+export default function GuidedSetup() {
+  const {preparednessData,updateHouseholdProfile,updateReadinessProfile,updateEmergencyPlan}=useSupply();const [step,setStep]=useState(0);
+  const profile=preparednessData.householdProfile;const plan=preparednessData.emergencyPlan;
+  const titles=["Who are you preparing for?","Choose a manageable starting goal","Who could you check in with?","You have a starting point."];
+  return <WorkspacePage title="One step at a time" description="Take your time. You can skip a question, return later, or print your plan."><section className="field-card mx-auto max-w-2xl p-6 sm:p-9"><p className="eyebrow">Step {step+1} of 4</p><h2 className="my-6 text-2xl font-bold" tabIndex={-1}>{titles[step]}</h2>
+    {step===0 && <div className="space-y-5">{(["adults","children","infants"] as const).map(key=><label className="block text-lg capitalize" key={key}>{key}<Input className="mt-2 text-xl" type="number" min={key==="adults"?1:0} max="50" value={profile[key]} onChange={e=>updateHouseholdProfile({[key]:Math.min(50,Math.max(key==="adults"?1:0,Number(e.target.value)))})} /></label>)}<p className="text-stone-600">Pets and additional needs can be added in My plan.</p></div>}
+    {step===1 && <div className="space-y-3">{([3,14,30,90] as ReadinessHorizon[]).map(days=><button key={days} aria-pressed={preparednessData.readinessProfile.targetDays===days} className={`min-h-16 w-full rounded-xl border p-4 text-left text-lg ${preparednessData.readinessProfile.targetDays===days?"border-primary bg-orange-50":"bg-white"}`} onClick={()=>updateReadinessProfile({targetDays:days})}>{days} days <span className="float-right text-sm">{days===3?"Start small":days===14?"Build a foundation":"Extend gradually"}</span></button>)}<p className="pt-3 text-stone-600">This is a planning horizon—not a guarantee. You don’t need to buy everything today.</p></div>}
+    {step===2 && <div className="space-y-5"><p className="leading-7 text-stone-600">Pick a trusted person outside your immediate household. This does not send them a message or grant access.</p><label className="block text-lg">Contact name<Input value={plan.outOfAreaContactName} onChange={e=>updateEmergencyPlan({outOfAreaContactName:e.target.value})} /></label><label className="block text-lg">Phone number<Input type="tel" value={plan.outOfAreaContactPhone} onChange={e=>updateEmergencyPlan({outOfAreaContactPhone:e.target.value})} /></label></div>}
+    {step===3 && <div className="space-y-4 text-lg leading-8"><p>Next, add a few supplies you already own. Then choose one small improvement—not an entire shopping cart.</p><div className="flex flex-wrap gap-3"><Button asChild><Link to="/inventory">Add my supplies</Link></Button><Button asChild variant="outline"><Link to="/report">Print my plan</Link></Button><Button asChild variant="outline"><Link to="/workspaces">Invite a trusted helper</Link></Button></div></div>}
+    <div className="mt-9 flex flex-wrap gap-3 border-t pt-6"><Button variant="outline" disabled={step===0} onClick={()=>setStep(step-1)}>Back</Button>{step<3?<><Button onClick={()=>{if(step===2)updateReadinessProfile({onboardingComplete:true});setStep(step+1);}}>Continue</Button><Button variant="ghost" onClick={()=>setStep(step+1)}>Skip for now</Button></>:<Button asChild onClick={()=>updateReadinessProfile({onboardingComplete:true})}><Link to="/today">Finish</Link></Button>}</div>
+  </section></WorkspacePage>;
+}
